@@ -33,7 +33,7 @@ export function setDemo(on: boolean) {
  * Public URL of the Cloudflare Worker proxy (not a secret).
  * Order: #/admin override (this device) → build-time VITE_WORKER_URL → DEFAULT_WORKER_URL.
  */
-export const DEFAULT_WORKER_URL = '';
+export const DEFAULT_WORKER_URL = 'https://invisible-thread.maya-cole1.workers.dev';
 const WORKER_KEY = 'it:workerUrl';
 
 export function getWorkerUrl(): string {
