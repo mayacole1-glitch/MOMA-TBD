@@ -17,6 +17,18 @@ const MAX_TOKENS_CAP = 4000;
 const MAX_BODY_BYTES = 3_000_000;
 const FORWARDED_FIELDS = ['system', 'messages', 'max_tokens', 'output_config'];
 
+/**
+ * Find the API key even if the setting's name has small slips
+ * (extra spaces, lowercase, hyphens instead of underscores).
+ */
+function apiKey(env) {
+  for (const [name, value] of Object.entries(env)) {
+    if (typeof value !== 'string') continue;
+    if (name.trim().toUpperCase().replace(/[-\s]/g, '_') === 'ANTHROPIC_API_KEY') return value.trim();
+  }
+  return '';
+}
+
 function allowedOrigins(env) {
   return (env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS).split(',').map((s) => s.trim());
 }
@@ -44,11 +56,13 @@ export default {
 
     const url = new URL(req.url);
     if (url.pathname === '/health' || url.pathname === '/') {
-      return json({ ok: true, hasKey: !!env.ANTHROPIC_API_KEY, model: env.MODEL || DEFAULT_MODEL }, 200, cors);
+      // Names only (never values), to help spot naming mistakes in the dashboard.
+      return json({ ok: true, hasKey: !!apiKey(env), model: env.MODEL || DEFAULT_MODEL, settingNames: Object.keys(env) }, 200, cors);
     }
     if (url.pathname !== '/v1/messages' || req.method !== 'POST') return json({ error: 'not_found' }, 404, cors);
     if (!origin || !allowedOrigins(env).includes(origin)) return json({ error: 'forbidden_origin' }, 403, cors);
-    if (!env.ANTHROPIC_API_KEY) return json({ error: 'missing_api_key' }, 500, cors);
+    const key = apiKey(env);
+    if (!key) return json({ error: 'missing_api_key' }, 500, cors);
 
     const raw = await req.text();
     if (raw.length > MAX_BODY_BYTES) return json({ error: 'body_too_large' }, 413, cors);
@@ -69,7 +83,7 @@ export default {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-api-key': env.ANTHROPIC_API_KEY,
+        'x-api-key': key,
         'anthropic-version': '2023-06-01',
         'anthropic-beta': 'server-side-fallback-2026-07-01',
       },
