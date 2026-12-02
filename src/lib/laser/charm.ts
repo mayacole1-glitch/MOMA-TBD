@@ -114,8 +114,8 @@ function distToOutline(pt: Pt, outline: Pt[]) {
   return d;
 }
 
-export const HOLE_R = 1.5; // mm — small hole for a split ring
-const HOLE_MARGIN = 1.6; // mm of metal around it
+export const HOLE_R = 1.1; // mm — small hole for a jump ring (2.2 mm across)
+const HOLE_MARGIN = 2.4; // mm of metal around it, so it sits well inside the edge
 
 /** Keyring hole: as close to the top of the star as possible with enough metal around it. */
 function placeHole(outline: Pt[], body: Pt): Pt {
