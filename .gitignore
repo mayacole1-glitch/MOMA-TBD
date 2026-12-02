@@ -7,3 +7,4 @@ worker/.wrangler
 worker/node_modules
 .cache
 laser-files/
+__pycache__/
