@@ -55,6 +55,9 @@ function blur(v: number[], sigma: number): number[] {
   return v.map((_, i) => w.reduce((acc, wi, j) => acc + wi * v[(i + j - k + n) % n], 0) / ws);
 }
 
+/** How soft the star's tips and inner corners are (blur in outline samples; was 9). */
+const ROUNDING = 16;
+
 /** Closed outline of the shooting star in mm, top-left at (pad, pad). */
 export function starOutline(p: CharmParams): { outline: Pt[]; width: number; height: number; body: Pt; bodyR: number } {
   // Unit star: 5 points, the lower-left one (tail) stretched.
@@ -74,7 +77,7 @@ export function starOutline(p: CharmParams): { outline: Pt[]; width: number; hei
     const a = verts[i], b = verts[(i + 1) % verts.length];
     for (let t = 0; t < 80; t++) dense.push([a[0] + ((b[0] - a[0]) * t) / 80, a[1] + ((b[1] - a[1]) * t) / 80]);
   }
-  const xs = blur(dense.map((q) => q[0]), 9), ys = blur(dense.map((q) => q[1]), 9);
+  const xs = blur(dense.map((q) => q[0]), ROUNDING), ys = blur(dense.map((q) => q[1]), ROUNDING);
   let unit: Pt[] = xs.map((x, i) => [x, ys[i]]);
   // Scale to the largest size that fits inside MAX_W × MAX_H.
   const minX = Math.min(...unit.map((q) => q[0])), maxX = Math.max(...unit.map((q) => q[0]));
@@ -283,7 +286,7 @@ export function charmBackSvg(p: CharmParams, stops: RouteStop[], sharedStops: Sh
   const mirror = ([x, y]: Pt): Pt => [g.width - x, y];
   const outline = front.outline.map(mirror);
   const hole = mirror(front.hole);
-  const body = mirror(g.body);
+
 
   // Candidate positions: inside, ≥ 3.2 mm from the edge, clear of the hole.
   const xs = outline.map((q) => q[0]), ys = outline.map((q) => q[1]);
@@ -294,21 +297,52 @@ export function charmBackSvg(p: CharmParams, stops: RouteStop[], sharedStops: Sh
       if (pointInPoly(pt, outline) && distToOutline(pt, outline) >= 3.2 && Math.hypot(x - hole[0], y - hole[1]) > HOLE_R + 4) cand.push(pt);
     }
   const n = stops.length;
-  // Farthest-point sampling from a per-visitor starting point, with a little
-  // randomness, so every back is laid out differently.
   const rand = seededRandom('star-back' + p.seed);
-  const picked: Pt[] = [cand[Math.floor(rand() * cand.length)]];
-  while (picked.length < n && picked.length < cand.length) {
-    let best = cand[0], bestD = -1;
-    for (const c of cand) {
-      const d = Math.min(...picked.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1]))) * (0.8 + rand() * 0.4);
-      if (d > bestD) { bestD = d; best = c; }
+  const LINE_MARGIN = 1.5; // every line stays this far inside the edge
+
+  // Is the straight line a→b entirely inside the star (with margin) and clear of the hole?
+  const lineInside = (a: Pt, b: Pt) => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let t = 0; t <= len; t += 0.5) {
+      const q: Pt = [a[0] + ((b[0] - a[0]) * t) / len, a[1] + ((b[1] - a[1]) * t) / len];
+      if (!pointInPoly(q, outline) || distToOutline(q, outline) < LINE_MARGIN) return false;
+      if (Math.hypot(q[0] - hole[0], q[1] - hole[1]) < HOLE_R + 1.5) return false;
     }
-    picked.push(best);
+    return true;
+  };
+  const cross = (p1: Pt, p2: Pt, p3: Pt, p4: Pt) => {
+    const d = (a: Pt, b: Pt, c: Pt) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    return d(p1, p2, p3) * d(p1, p2, p4) < 0 && d(p3, p4, p1) * d(p3, p4, p2) < 0;
+  };
+
+  // Build the path one star at a time: each next star must be reachable by a
+  // straight line that stays inside the star and doesn't cross earlier lines.
+  // Prefer spreading out; relax spacing if stuck; restart from a new seed point if needed.
+  let ordered: Pt[] = [];
+  for (let attempt = 0; attempt < 40 && ordered.length < n; attempt++) {
+    const path: Pt[] = [cand[Math.floor(rand() * cand.length)]];
+    let minGap = 9;
+    while (path.length < n && minGap >= 3) {
+      const cur = path[path.length - 1];
+      let best: Pt | null = null, bestScore = -1;
+      for (let k = 0; k < cand.length; k += 2) {
+        const c = cand[k];
+        const gap = Math.min(...path.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])));
+        if (gap < minGap) continue;
+        const step = Math.hypot(c[0] - cur[0], c[1] - cur[1]);
+        if (step > 24) continue; // keep it a constellation, not a scribble
+        if (!lineInside(cur, c)) continue;
+        let ok = true;
+        for (let j = 0; j < path.length - 2 && ok; j++) if (cross(path[j], path[j + 1], cur, c)) ok = false;
+        if (!ok) continue;
+        const score = gap * (0.75 + rand() * 0.5);
+        if (score > bestScore) { bestScore = score; best = c; }
+      }
+      if (best) path.push(best);
+      else minGap -= 1;
+    }
+    if (path.length > ordered.length) ordered = path;
   }
-  // Order around the centre (clockwise from the top) so the path doesn't cross itself.
-  const ang = (q: Pt) => (Math.atan2(q[1] - body[1], q[0] - body[0]) + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI);
-  const ordered = picked.sort((a, b) => ang(a) - ang(b));
 
   const stars = stops.map((s, i) => ({ s, at: ordered[i % ordered.length], r: 1.6 + 1.4 * Math.max(0, Math.min(1, s.matchStrength ?? 0.6)) }));
   const engrave: string[] = [];
