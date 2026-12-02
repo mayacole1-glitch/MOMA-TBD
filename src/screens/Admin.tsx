@@ -1,0 +1,133 @@
+import { useState } from 'react';
+import { isDemo, setDemo, REVEAL_THRESHOLD } from '../lib/config';
+import { href, navigate } from '../lib/router';
+import {
+  openCard,
+  replaceSession,
+  resetAll,
+  resetCard,
+  resumePath,
+  store,
+  updateActive,
+  useActiveSession,
+} from '../lib/session';
+import { stubRoute } from '../lib/stubRoute';
+
+/** Hidden control room for the presentation: #/admin */
+export function Admin() {
+  const session = useActiveSession();
+  const [demo, setDemoState] = useState(isDemo());
+  const all = store.list();
+
+  const jumpTo = (target: 'calibrate' | 'route' | 'reveal-ready') => {
+    if (!session) return;
+    const s = structuredClone(session);
+    if (target === 'calibrate') {
+      s.phase = 'calibrating';
+      s.route = null;
+      s.calibrationStep = 0;
+    } else {
+      s.phase = 'routed';
+      s.route = s.route ?? stubRoute();
+      s.route.forEach((r, i) => {
+        r.status = target === 'reveal-ready' && i < REVEAL_THRESHOLD ? 'completed' : 'upcoming';
+      });
+    }
+    replaceSession(s);
+    navigate(target === 'reveal-ready' ? '/reveal' : '/' + target);
+  };
+
+  return (
+    <>
+      <span className="eyebrow">Admin</span>
+      <h2>Control room</h2>
+
+      <div className="panel stack">
+        <label style={{ display: 'flex', gap: 12, alignItems: 'center', minHeight: 'var(--tap)' }}>
+          <input
+            type="checkbox"
+            checked={demo}
+            onChange={(e) => {
+              setDemo(e.target.checked);
+              setDemoState(e.target.checked);
+            }}
+            style={{ width: 24, height: 24 }}
+          />
+          Demo mode (canned Claude responses, fake second visitor)
+        </label>
+      </div>
+
+      <div className="spacer" />
+      <h3>Active card</h3>
+      {session ? (
+        <>
+          <dl className="kv">
+            <dt>Card</dt>
+            <dd>{session.cardId}</dd>
+            <dt>Phase</dt>
+            <dd>{session.phase}</dd>
+            <dt>Stops</dt>
+            <dd>
+              {session.route
+                ? `${session.route.filter((r) => r.status === 'completed').length} done / ${session.route.length}`
+                : '—'}
+            </dd>
+          </dl>
+          <div className="spacer" />
+          <div className="stack">
+            <button className="btn" onClick={() => jumpTo('calibrate')}>Jump: start of Tuning In</button>
+            <button className="btn" onClick={() => jumpTo('route')}>Jump: fresh route</button>
+            <button className="btn" onClick={() => jumpTo('reveal-ready')}>Jump: {REVEAL_THRESHOLD} stops done (reveal ready)</button>
+            <button
+              className="btn btn--ghost"
+              onClick={() => updateActive((s) => void (s.sharedStops = []))}
+            >
+              Clear shared stops
+            </button>
+            <button className="btn btn--ghost" style={{ borderColor: 'var(--red)' }} onClick={() => resetCard(session.cardId)}>
+              Reset this card
+            </button>
+          </div>
+        </>
+      ) : (
+        <p className="muted">No active card.</p>
+      )}
+
+      <div className="spacer" />
+      <h3>All cards on this device</h3>
+      {all.length === 0 && <p className="muted">None.</p>}
+      <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
+        {all.map((s) => (
+          <li key={s.cardId}>
+            <button
+              className="btn btn--ghost"
+              onClick={() => {
+                const { session: opened } = openCard(s.cardId);
+                navigate(resumePath(opened));
+              }}
+            >
+              {s.cardId} · {s.phase}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="spacer" />
+      <div className="stack">
+        <a className="btn" href={href('/card/test-' + Date.now().toString(36))}>New test card</a>
+        <button className="btn btn--ghost" style={{ borderColor: 'var(--red)' }} onClick={resetAll}>
+          Reset everything
+        </button>
+      </div>
+
+      {session && (
+        <>
+          <div className="spacer" />
+          <details>
+            <summary>Raw session</summary>
+            <pre className="json">{JSON.stringify(session, null, 2)}</pre>
+          </details>
+        </>
+      )}
+    </>
+  );
+}

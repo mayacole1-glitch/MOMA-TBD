@@ -1,0 +1,10 @@
+name = "invisible-thread"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Keep localhost for `npm run dev`.
+ALLOWED_ORIGINS = "https://mayacole1-glitch.github.io,http://localhost:5173"
+MODEL = "claude-sonnet-5-5"
+
+# The API key is a secret, not a var:  npx wrangler secret put ANTHROPIC_API_KEY
