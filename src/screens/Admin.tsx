@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { isDemo, setDemo, REVEAL_THRESHOLD } from '../lib/config';
+import { getWorkerUrl, isDemo, setDemo, setWorkerUrl, REVEAL_THRESHOLD } from '../lib/config';
+import { checkClaude } from '../lib/claude';
 import { href, navigate } from '../lib/router';
 import {
   openCard,
@@ -18,6 +19,8 @@ import { SAMPLE_VISITORS } from '../lib/route/samples';
 export function Admin() {
   const session = useActiveSession();
   const [demo, setDemoState] = useState(isDemo());
+  const [worker, setWorker] = useState(getWorkerUrl());
+  const [claudeStatus, setClaudeStatus] = useState('');
   const all = store.list();
 
   const loadSample = async (key: string) => {
@@ -76,6 +79,17 @@ export function Admin() {
           />
           Demo mode (canned Claude responses, fake second visitor)
         </label>
+      </div>
+
+      <div className="spacer" />
+      <div className="panel stack">
+        <label htmlFor="worker">Claude proxy (Cloudflare Worker) URL</label>
+        <input id="worker" value={worker} placeholder="https://invisible-thread.<you>.workers.dev" onChange={(e) => setWorker(e.target.value)}
+          style={{ minHeight: 'var(--tap)', fontSize: 'var(--fs-sm)', padding: '0 12px' }} />
+        <button className="btn" onClick={async () => { setWorkerUrl(worker); setClaudeStatus('Checking…'); setClaudeStatus(await checkClaude()); }}>
+          Save and test Claude
+        </button>
+        {claudeStatus && <p role="status" style={{ margin: 0 }}>{claudeStatus}</p>}
       </div>
 
       <div className="spacer" />

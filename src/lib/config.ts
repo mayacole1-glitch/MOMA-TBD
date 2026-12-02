@@ -29,8 +29,21 @@ export function setDemo(on: boolean) {
   else sessionStorage.removeItem(DEMO_KEY);
 }
 
-/** Public URL of the Cloudflare Worker proxy. Never holds a secret. */
-export const WORKER_URL: string = import.meta.env.VITE_WORKER_URL ?? '';
+/**
+ * Public URL of the Cloudflare Worker proxy (not a secret).
+ * Order: #/admin override (this device) → build-time VITE_WORKER_URL → DEFAULT_WORKER_URL.
+ */
+export const DEFAULT_WORKER_URL = '';
+const WORKER_KEY = 'it:workerUrl';
+
+export function getWorkerUrl(): string {
+  return (localStorage.getItem(WORKER_KEY) || import.meta.env.VITE_WORKER_URL || DEFAULT_WORKER_URL).trim().replace(/\/$/, '');
+}
+
+export function setWorkerUrl(url: string) {
+  if (url.trim()) localStorage.setItem(WORKER_KEY, url.trim());
+  else localStorage.removeItem(WORKER_KEY);
+}
 
 /** Live Claude calls give up and use precomputed results after this long. */
 export const CLAUDE_TIMEOUT_MS = 8000;

@@ -10,7 +10,8 @@ export function laserFilesFor(session: Session) {
   const stops = session.route ?? [];
   const wish = session.calibration.wish?.text ?? null;
   const opts = { seed: session.cardId, sharedStops: session.sharedStops };
-  const charm = buildCharm(stops, artworkMap, { ...opts, wish });
+  const themes = session.calibration.focus?.themes ?? [];
+  const charm = buildCharm(stops, artworkMap, { ...opts, wish, themes });
   return {
     collage: collageSvg({ stops, artworks: artworkMap, sharedStops: session.sharedStops, seed: session.cardId }),
     charm,

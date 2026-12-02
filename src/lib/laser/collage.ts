@@ -70,7 +70,7 @@ function parallel(center: Pt, radius: number, angle: number, spacing: number, of
   return out;
 }
 
-function textureElements(tex: Texture, poly: Poly, cover: Poly[], rand: () => number): string[] {
+export function textureElements(tex: Texture, poly: Poly, cover: Poly[], rand: () => number): string[] {
   const center = centroid(poly);
   const radius = Math.max(...poly.map((p) => Math.hypot(p[0] - center[0], p[1] - center[1]))) + 1;
   const visible = (p: Pt) => pointInPoly(p, poly) && !cover.some((c) => pointInPoly(p, c));

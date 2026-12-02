@@ -50,20 +50,20 @@ https://mayacole1-glitch.github.io/MOMA-TBD/#/card/<cardId>
 
 ## Claude proxy (Cloudflare Worker)
 
-The Anthropic API key lives only in the Worker as a secret. It is never in frontend code or in the repo.
+The Anthropic API key lives only in Cloudflare as a secret. It is never in this repo or the website.
 
-```bash
-cd worker
-npm install
-npx wrangler login
-npx wrangler secret put ANTHROPIC_API_KEY     # paste the key when prompted
-# ALLOWED_ORIGINS in wrangler.toml is already set to https://mayacole1-glitch.github.io
-npx wrangler deploy
-```
+**Set up in the Cloudflare dashboard (no command line):**
 
-For local Worker development, copy `worker/.dev.vars.example` to `worker/.dev.vars` (git-ignored) and run `npx wrangler dev`.
+1. Sign up at https://dash.cloudflare.com/sign-up (free plan).
+2. **Workers & Pages → Create → Create Worker** (start from "Hello World"). Name it `invisible-thread` → **Deploy**.
+3. **Edit code** → delete everything → paste all of `worker/worker.js` → **Deploy**.
+4. Worker → **Settings → Variables and Secrets → Add**: type **Secret**, name `ANTHROPIC_API_KEY`, value = your key → **Deploy**.
+5. Copy the worker's address (`https://invisible-thread.<your-subdomain>.workers.dev`). Opening it in a browser should show `{"ok":true,"hasKey":true,…}`.
+6. On the site, open `#/admin`, paste the address under **Claude proxy**, and tap **Save and test Claude**. (To make it the default for every phone, put it in `DEFAULT_WORKER_URL` in `src/lib/config.ts`.)
 
-The Worker accepts `POST /v1/messages` only from `ALLOWED_ORIGINS`, pins the model (`claude-sonnet-5-5`), caps `max_tokens` and body size, forwards only `system`, `messages`, `max_tokens` and `output_config`, and enables the API's server-side refusal fallback. `GET /health` returns `{ ok: true }`.
+The Worker only answers requests from `https://mayacole1-glitch.github.io` (and localhost), fixes the model (`claude-sonnet-5-5`), caps `max_tokens` and body size, forwards only `system`, `messages`, `max_tokens` and `output_config`, and enables the API's server-side refusal fallback. Set a monthly spend limit in the Anthropic Console as a backstop.
+
+CLI alternative: `cd worker && npx wrangler deploy && npx wrangler secret put ANTHROPIC_API_KEY`.
 
 ## MoMA data
 
@@ -91,7 +91,7 @@ The six Tuning In questions live in `src/lib/route/questions.ts` (final wording)
 ## Laser files (`src/lib/laser/`)
 
 - **Card back collage** (`collage.ts`): one torn-paper fragment per visited stop, textured by kind of work (halftone = photograph, brush = painting, crosshatch = drawing/print, contours = sculpture, plan = architecture, grid = design, weave = textile, scanlines = film/video). Skipped stops are empty outlines; shared stops draw a line to the card edge. No clipPaths.
-- **Charm** (`charm.ts`): a simple soft-edged flower, one closed outline smoothed so there are no sharp corners. One rounded petal per stop (slim/round/twin-curved/wide by the work's style); petal length = match strength; skipped stop = gap; keyring tab + hole at the top; engraved dots in the centre, one per stop. Parameters are plain numbers/categories, ready for Claude to choose later.
+- **Charm** (`charm.ts`): one bold, soft-edged silhouette from the moodboard families: pebble, flower, scalloped badge, sparkle, soft star, wavy slab, tulip. The route's artwork styles limit which families fit; the visitor's themes choose among them. Petal/point count = stops, depth = match strength, tilt = wish word, engraved surface = texture of the closest-matching work. Every outline is smoothed (no sharp corners) and the keyring hole is placed where there's enough metal around it. Parameters are plain values, ready for Claude to choose later.
 - SVGs are in mm with layers: `cut` red hairline, `engrave` black, `emboss` blue. Confirm the color convention with the laser operator.
 
 ## Code map

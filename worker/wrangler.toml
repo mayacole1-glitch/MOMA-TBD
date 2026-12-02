@@ -1,10 +1,10 @@
+# Optional: only needed if you deploy with the wrangler CLI instead of the dashboard.
 name = "invisible-thread"
-main = "src/index.ts"
+main = "worker.js"
 compatibility_date = "2026-11-01"
 
-[vars]
-# Keep localhost for `npm run dev`.
-ALLOWED_ORIGINS = "https://mayacole1-glitch.github.io,http://localhost:5173"
-MODEL = "claude-sonnet-5-5"
-
-# The API key is a secret, not a var:  npx wrangler secret put ANTHROPIC_API_KEY
+# Defaults live in worker.js. Override here or in the dashboard if needed:
+# [vars]
+# ALLOWED_ORIGINS = "https://mayacole1-glitch.github.io,http://localhost:5173"
+# MODEL = "claude-sonnet-5-5"
+# The API key is a secret:  npx wrangler secret put ANTHROPIC_API_KEY
