@@ -258,15 +258,27 @@ export function charmBackSvg(p: CharmParams, stops: RouteStop[], sharedStops: Sh
   const rand = seededRandom('star-back' + p.seed);
   const LINE_MARGIN = 1.5; // every line stays this far inside the edge
 
+  // Precomputed 0.25 mm grid of where a line may run: inside the star with
+  // margin and clear of the hole. Lines are checked against it (fast).
+  const GRID = 0.25;
+  const gw = Math.ceil(g.width / GRID) + 1, gh = Math.ceil(g.height / GRID) + 1;
+  const ok = new Uint8Array(gw * gh);
+  for (let j = 0; j < gh; j++)
+    for (let i = 0; i < gw; i++) {
+      const q: Pt = [i * GRID, j * GRID];
+      ok[j * gw + i] = pointInPoly(q, outline) && distToOutline(q, outline) >= LINE_MARGIN && Math.hypot(q[0] - hole[0], q[1] - hole[1]) >= HOLE_R + 1.5 ? 1 : 0;
+    }
+  const okAt = (q: Pt) => {
+    const i = Math.round(q[0] / GRID), j = Math.round(q[1] / GRID);
+    return i >= 0 && j >= 0 && i < gw && j < gh && ok[j * gw + i] === 1;
+  };
   // Is the straight line a→b entirely inside the star (with margin) and clear of the hole?
   const lineInside = (a: Pt, b: Pt) => {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    for (let t = 0; t <= len; t += 0.5) {
-      const q: Pt = [a[0] + ((b[0] - a[0]) * t) / len, a[1] + ((b[1] - a[1]) * t) / len];
-      if (!pointInPoly(q, outline) || distToOutline(q, outline) < LINE_MARGIN) return false;
-      if (Math.hypot(q[0] - hole[0], q[1] - hole[1]) < HOLE_R + 1.5) return false;
+    for (let t = 0; t <= len; t += 0.25) {
+      if (!okAt([a[0] + ((b[0] - a[0]) * t) / len, a[1] + ((b[1] - a[1]) * t) / len])) return false;
     }
-    return true;
+    return okAt(b);
   };
   const cross = (p1: Pt, p2: Pt, p3: Pt, p4: Pt) => {
     const d = (a: Pt, b: Pt, c: Pt) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -276,8 +288,23 @@ export function charmBackSvg(p: CharmParams, stops: RouteStop[], sharedStops: Sh
   // Build the path one star at a time: each next star must be reachable by a
   // straight line that stays inside the star and doesn't cross earlier lines.
   // Prefer spreading out; relax spacing if stuck; restart from a new seed point if needed.
-  let ordered: Pt[] = [];
-  for (let attempt = 0; attempt < 40 && ordered.length < n; attempt++) {
+  // Every complete layout is scored by how clear it is (closest star-to-star or
+  // star-to-other-line distance); the clearest one of many attempts wins.
+  const segDist = (q: Pt, a: Pt, b: Pt) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy);
+  };
+  const clearance = (path: Pt[]) => {
+    let m = Infinity;
+    for (let i = 0; i < path.length; i++) {
+      for (let j = i + 1; j < path.length; j++) m = Math.min(m, Math.hypot(path[i][0] - path[j][0], path[i][1] - path[j][1]));
+      for (let j = 0; j + 1 < path.length; j++) if (j !== i && j + 1 !== i) m = Math.min(m, segDist(path[i], path[j], path[j + 1]) * 1.6);
+    }
+    return m;
+  };
+  let ordered: Pt[] = [], bestClear = -1;
+  for (let attempt = 0; attempt < 80; attempt++) {
     const path: Pt[] = [cand[Math.floor(rand() * cand.length)]];
     let minGap = 9;
     while (path.length < n && minGap >= 3) {
@@ -292,6 +319,10 @@ export function charmBackSvg(p: CharmParams, stops: RouteStop[], sharedStops: Sh
         if (!lineInside(cur, c)) continue;
         let ok = true;
         for (let j = 0; j < path.length - 2 && ok; j++) if (cross(path[j], path[j + 1], cur, c)) ok = false;
+        // Keep stars off lines: the new line clears earlier stars, the new star clears earlier lines.
+        const clear = Math.max(3, minGap * 0.45);
+        for (let j = 0; j < path.length - 1 && ok; j++) if (segDist(path[j], cur, c) < clear) ok = false;
+        for (let j = 0; j < path.length - 1 && ok; j++) if (segDist(c, path[j], path[j + 1]) < clear) ok = false;
         if (!ok) continue;
         const score = gap * (0.75 + rand() * 0.5);
         if (score > bestScore) { bestScore = score; best = c; }
@@ -299,7 +330,8 @@ export function charmBackSvg(p: CharmParams, stops: RouteStop[], sharedStops: Sh
       if (best) path.push(best);
       else minGap -= 1;
     }
-    if (path.length > ordered.length) ordered = path;
+    const c = path.length === n ? clearance(path) : -1;
+    if (path.length > ordered.length || (path.length === ordered.length && c > bestClear)) { ordered = path; bestClear = c; }
   }
 
   const stars = stops.map((s, i) => ({ s, at: ordered[i % ordered.length], r: 1.6 + 1.4 * Math.max(0, Math.min(1, s.matchStrength ?? 0.6)) }));
