@@ -8,18 +8,15 @@ import { useId } from 'react';
 export const CARD_W = 101.6;
 export const CARD_H = 127;
 
-export interface PreviewStar {
-  x: number; // mm
-  y: number; // mm
-  state: 'completed' | 'upcoming' | 'skipped';
-}
-
 interface Props {
-  stars?: PreviewStar[];
+  /** Engraving markup in mm (e.g. from buildConstellation / buildCollage). */
+  engraving?: string;
+  /** Extra on-screen-only markup (e.g. faint upcoming stars). */
+  overlay?: string;
   label?: string;
 }
 
-export function AluminumCard({ stars = [], label = 'Your aluminum card' }: Props) {
+export function AluminumCard({ engraving = '', overlay = '', label = 'Your aluminum card' }: Props) {
   const uid = useId().replace(/:/g, '');
   const brush = `brush-${uid}`;
   const metal = `metal-${uid}`;
@@ -73,36 +70,15 @@ export function AluminumCard({ stars = [], label = 'Your aluminum card' }: Props
       {/* NFC tag hint */}
       <circle cx={CARD_W - 12} cy={CARD_H - 12} r="4" fill="none" stroke="#9a9d9f" strokeWidth="0.3" strokeDasharray="0.6 0.6" />
 
-      <g filter={`url(#${engrave})`}>
-        {stars.map((s, i) => (
-          <DotStar key={i} {...s} />
-        ))}
-      </g>
+      <g
+        filter={`url(#${engrave})`}
+        fill="none"
+        stroke="#1d1f21"
+        strokeWidth={0.12}
+        strokeLinecap="round"
+        dangerouslySetInnerHTML={{ __html: engraving.replaceAll('#000000', '#1d1f21').replaceAll('#000', '#1d1f21') }}
+      />
+      <g dangerouslySetInnerHTML={{ __html: overlay }} />
     </svg>
-  );
-}
-
-/** A star built from laser-style dots (dot matrix). */
-function DotStar({ x, y, state }: PreviewStar) {
-  const r = 3.2;
-  const dots: Array<[number, number]> = [[0, 0]];
-  for (let k = 0; k < 8; k++) {
-    const a = (k * Math.PI) / 4;
-    const len = k % 2 === 0 ? r : r * 0.55;
-    for (let d = 1; d <= (k % 2 === 0 ? 3 : 2); d++) {
-      const t = (d / (k % 2 === 0 ? 3 : 2)) * len;
-      dots.push([Math.cos(a) * t, Math.sin(a) * t]);
-    }
-  }
-  if (state === 'skipped') {
-    return <circle cx={x} cy={y} r={1.4} fill="none" stroke="#4a4c4e" strokeWidth="0.35" />;
-  }
-  const fill = state === 'completed' ? '#2b2d2f' : '#8d9092';
-  return (
-    <g transform={`translate(${x} ${y})`} opacity={state === 'upcoming' ? 0.5 : 1}>
-      {dots.map(([dx, dy], i) => (
-        <circle key={i} cx={dx} cy={dy} r={0.32} fill={fill} />
-      ))}
-    </g>
   );
 }

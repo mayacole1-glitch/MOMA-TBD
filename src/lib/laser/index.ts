@@ -3,6 +3,7 @@ import type { Session } from '../types';
 import { buildCharm, charmSvg } from './charm';
 import { charmKey, designCharm } from './claudeCharm';
 import { collageSvg } from './collage';
+import { constellationSvg } from './constellation';
 
 const artworkMap = new Map(artworks.map((a) => [a.id, a]));
 
@@ -18,7 +19,8 @@ export function laserFilesFor(session: Session) {
     ? { params: saved.params, caption: saved.caption, ...charmSvg(saved.params, saved.caption) }
     : buildCharm(stops, artworkMap, { ...opts, wish, themes });
   return {
-    collage: collageSvg({ stops, artworks: artworkMap, sharedStops: session.sharedStops, seed: session.cardId }),
+    collage: collageSvg({ stops, artworks: artworkMap, sharedStops: session.sharedStops, seed: session.cardId, motifs: saved?.motifs }),
+    constellation: constellationSvg(stops, session.sharedStops, session.cardId),
     charm,
   };
 }

@@ -1,5 +1,5 @@
 import type { Artwork, RouteStop, SharedStop, ShapeStyle } from '../types';
-import { textureElements, textureFor } from './collage';
+import { drawMotif, motifFor, type Motif } from './motifs';
 import { centroid, f, pathD, pointInPoly, seededRandom, type Poly, type Pt } from './geom';
 import { svgDocument } from './svgdoc';
 
@@ -25,7 +25,7 @@ export interface CharmParams {
   size: number; // mm, overall width (28–40)
   tilt: number; // degrees
   seed: number; // shape variation (blobs)
-  texture: ReturnType<typeof textureFor> | 'none'; // engraved surface
+  texture: Motif | 'none'; // engraved surface
   textureFrom: string | null; // artwork id the texture comes from
 }
 
@@ -190,7 +190,7 @@ export function charmSvg(p: CharmParams, caption = ''): { svg: string; outline: 
         return [x - (dx / d) * 1.5, y - (dy / d) * 1.5];
       });
     const holeGuard: Poly = Array.from({ length: 24 }, (_, i) => [hole[0] + Math.cos((i / 24) * TAU) * (HOLE_R + 1.2), hole[1] + Math.sin((i / 24) * TAU) * (HOLE_R + 1.2)]);
-    engrave.push(...textureElements(p.texture, inset, [holeGuard], seededRandom('charm-texture' + p.seed)));
+    engrave.push(...drawMotif(p.texture, inset, [holeGuard], seededRandom('charm-texture' + p.seed)));
   }
   const svg = svgDocument(width, height, [
     { id: 'cut', elements: [`<path d="${pathD(outline, true)}"/>`, `<circle cx="${f(hole[0])}" cy="${f(hole[1])}" r="${HOLE_R}"/>`] },
@@ -256,7 +256,7 @@ export function charmParamsFromRoute(stops: RouteStop[], artworks: Map<string, A
     size: 34,
     tilt: wish ? (wishHash % 25) - 12 : 0,
     seed: seedNum % 10000,
-    texture: bestWork ? textureFor(bestWork) : 'none',
+    texture: bestWork ? motifFor(bestWork) : 'none',
     textureFrom: bestWork?.id ?? null,
   };
 }
@@ -275,7 +275,7 @@ export function charmCaption(p: CharmParams, artworks: Map<string, Artwork>, sto
   const kinds = [...new Set(stops.filter((s) => s.status === 'completed').map((s) => artworks.get(s.artworkId)?.shapeStyle).filter(Boolean))];
   const why = `shaped by the ${done} works you stood in front of${kinds.length ? `, mostly ${STYLE_WORDS[p.family]}` : ''}`;
   const short = (t: string, n: number) => (t.length > n ? t.slice(0, t.lastIndexOf(' ', n)) + '…' : t);
-  const surface = from ? ` Its engraved surface borrows the texture we gave ${short(from.title, 40)} by ${short(from.artist, 30)}, your closest match.` : '';
+  const surface = from ? ` Its engraved surface echoes ${short(from.title, 40)} by ${short(from.artist, 30)}, your closest match.` : '';
   const tilt = wish ? ` Your wish for “${wish}” gives it its tilt.` : '';
   return `${shape}, ${why}.${surface}${tilt}`;
 }

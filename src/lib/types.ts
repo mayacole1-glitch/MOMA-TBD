@@ -133,5 +133,6 @@ export interface Session {
     caption: string;
     source: 'claude' | 'fallback';
     basedOn: string;
+    motifs?: Record<string, import('./laser/motifs').Motif>; // card-back collage motifs
   } | null;
 }

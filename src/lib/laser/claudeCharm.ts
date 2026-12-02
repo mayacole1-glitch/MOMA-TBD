@@ -3,7 +3,7 @@ import { factsFor } from '../data';
 import { THEME_OPTIONS } from '../route/questions';
 import type { Artwork, Session } from '../types';
 import { charmParamsFromRoute, charmCaption, type CharmFamily, type CharmParams } from './charm';
-import { textureFor } from './collage';
+import { MOTIFS, motifFor, type Motif } from './motifs';
 
 /**
  * Claude designs the charm: it chooses the family and a few numbers, and writes
@@ -33,19 +33,30 @@ Make it feel like THEIR route: let the forms, materials and moods of the works t
 - depth 0–1: how pronounced the petals/points/waves are (bolder for strong matches or bold answers).
 - roundness 0–1: extra softness (all charms are already soft-edged).
 - tilt −12 to 12 degrees: a small lean, e.g. from their wish word.
-- textureFrom: the id of one completed work whose surface texture gets engraved on the charm (usually the work that best sums up the route).
+- motifs: for EVERY completed work, choose the engraving motif (for the card-back collage) that best echoes how that work was made or the visual language of its artist/movement. Use your knowledge of the artist and period, but pick only from:
+${Object.entries(MOTIFS).map(([k, v]) => `  - ${k}: ${v}`).join('\n')}
+- textureFrom: the id of one completed work whose motif is also engraved on the charm (usually the work that best sums up the route).
 - caption: 1–2 sentences, at most 40 words, second person, warm, no exclamation marks. Say what the shape is and why, naming one or two of their works. Phrase connections as interpretation ("we see", "could feel like"). Only state facts given below; never invent history or artist intent; never mention gender.`;
 
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['family', 'count', 'depth', 'roundness', 'tilt', 'textureFrom', 'caption'],
+  required: ['family', 'count', 'depth', 'roundness', 'tilt', 'motifs', 'textureFrom', 'caption'],
   properties: {
     family: { type: 'string', enum: Object.keys(FAMILIES) },
     count: { type: 'integer' },
     depth: { type: 'number' },
     roundness: { type: 'number' },
     tilt: { type: 'number' },
+    motifs: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['artworkId', 'motif'],
+        properties: { artworkId: { type: 'string' }, motif: { type: 'string', enum: Object.keys(MOTIFS) } },
+      },
+    },
     textureFrom: { type: 'string' },
     caption: { type: 'string' },
   },
@@ -57,6 +68,7 @@ interface ClaudeCharm {
   depth: number;
   roundness: number;
   tilt: number;
+  motifs: { artworkId: string; motif: Motif }[];
   textureFrom: string;
   caption: string;
 }
@@ -68,7 +80,17 @@ export interface CharmDesign {
   caption: string;
   source: 'claude' | 'fallback';
   basedOn: string; // which completed stops it was designed from
+  motifs: Record<string, Motif>; // artworkId → collage motif
   error?: string;
+}
+
+function rulesMotifs(stops: Session['route'] & object, artworks: Map<string, Artwork>): Record<string, Motif> {
+  const out: Record<string, Motif> = {};
+  for (const s of stops) {
+    const a = artworks.get(s.artworkId);
+    if (a && s.status !== 'upcoming') out[s.artworkId] = motifFor(a);
+  }
+  return out;
 }
 
 export const charmKey = (s: Session) =>
@@ -79,7 +101,7 @@ function request(session: Session, artworks: Map<string, Artwork>, baseline: Cha
   const done = stops.filter((s) => s.status === 'completed');
   const lines = done.map((s) => {
     const a = artworks.get(s.artworkId)!;
-    return `- id=${a.id} | style=${a.shapeStyle} | themes=${a.tags.themes.join(',') || '-'} | forms=${a.tags.forms.join(',') || '-'} | materials=${a.tags.materials.join(',') || '-'} | engraved texture=${textureFor(a)} | match=${s.matchStrength ?? '?'}\n  facts: ${factsFor(a).slice(0, 300)}`;
+    return `- id=${a.id} | style=${a.shapeStyle} | themes=${a.tags.themes.join(',') || '-'} | forms=${a.tags.forms.join(',') || '-'} | materials=${a.tags.materials.join(',') || '-'} | default motif=${motifFor(a)} | match=${s.matchStrength ?? '?'}\n  facts: ${factsFor(a).slice(0, 300)}`;
   });
   const c = session.calibration;
   const focus = c.focus?.choice === 'open' ? 'open to anything' : (c.focus?.themes ?? []).map((t) => THEME_OPTIONS.find((o) => o.id === t)?.label ?? t).join(', ');
@@ -120,8 +142,9 @@ export async function designCharm(session: Session, artworks: Map<string, Artwor
     const [lo, hi] = COUNT_RANGE[r.family];
     let count = Math.round(clamp(r.count, lo, hi));
     if (r.family === 'sparkle') count = count >= 6 ? 8 : 4; // only 4- or 8-point sparkles look right
+    const motifs = rulesMotifs(stops, artworks);
+    for (const m of r.motifs ?? []) if (completedIds.has(m.artworkId) && m.motif in MOTIFS) motifs[m.artworkId] = m.motif;
     const from = completedIds.has(r.textureFrom) ? r.textureFrom : baseline.textureFrom;
-    const fromWork = from ? artworks.get(from) : undefined;
     const params: CharmParams = {
       ...baseline,
       family: r.family,
@@ -129,16 +152,17 @@ export async function designCharm(session: Session, artworks: Map<string, Artwor
       depth: clamp(r.depth, 0.3, 1),
       roundness: clamp(r.roundness, 0.2, 1),
       tilt: clamp(r.tilt, -12, 12),
-      texture: fromWork ? textureFor(fromWork) : 'none',
+      texture: from ? motifs[from] ?? 'none' : 'none',
       textureFrom: from,
     };
-    return { params, caption: cleanText(r.caption), source: 'claude', basedOn };
+    return { params, caption: cleanText(r.caption), source: 'claude', basedOn, motifs };
   } catch (e) {
     return {
       params: baseline,
       caption: charmCaption(baseline, artworks, stops, wish),
       source: 'fallback',
       basedOn,
+      motifs: rulesMotifs(stops, artworks),
       error: String(e),
     };
   }

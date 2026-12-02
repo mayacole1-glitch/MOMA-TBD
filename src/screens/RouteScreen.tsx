@@ -1,4 +1,5 @@
-import { AluminumCard, CARD_W, CARD_H, type PreviewStar } from '../components/AluminumCard';
+import { AluminumCard } from '../components/AluminumCard';
+import { buildConstellation } from '../lib/laser/constellation';
 import { REVEAL_THRESHOLD } from '../lib/config';
 import { floorLabel, getArtwork, getConnectionById } from '../lib/data';
 import { href } from '../lib/router';
@@ -18,12 +19,7 @@ export function RouteScreen() {
   }
 
   const route = session.route;
-  // Placeholder layout: a loose zig-zag. Phase 4 replaces this with the real constellation.
-  const stars: PreviewStar[] = route.map((r, i) => ({
-    x: CARD_W * (0.25 + 0.5 * ((i * 0.618) % 1)),
-    y: 18 + (i * (CARD_H - 36)) / Math.max(1, route.length - 1),
-    state: r.status,
-  }));
+  const constellation = buildConstellation(route, session.sharedStops, session.cardId);
   const done = completedCount(session);
 
   return (
@@ -32,7 +28,7 @@ export function RouteScreen() {
       <h2>{route.length} stops</h2>
       {session.routeIntro && <p className="lede">{session.routeIntro}</p>}
       <div className="card-preview">
-        <AluminumCard stars={stars} label={`Card with ${done} of ${route.length} stars engraved`} />
+        <AluminumCard engraving={constellation.engrave.join('')} overlay={constellation.preview.join('')} label={`Your card: ${done} of ${route.length} stars engraved`} />
       </div>
 
       <h3>Your thread</h3>

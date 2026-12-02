@@ -26,10 +26,17 @@ export function Export() {
       <span className="eyebrow">Gift shop laser</span>
       <h2>Your card, ready to cut.</h2>
 
+      <h3>Card front: your constellation</h3>
+      <div className="card-preview" style={{ background: 'var(--silver)', borderRadius: 8 }} dangerouslySetInnerHTML={{ __html: previewSvg(files.constellation, false) }} />
+      <button className="btn btn--primary" onClick={() => downloadSvg(files.constellation, `card-${id}-front-constellation.svg`)}>
+        Download front SVG (101.6 × 127 mm)
+      </button>
+
+      <div className="spacer" />
       <h3>Card back: collage</h3>
       <div className="card-preview" style={{ background: 'var(--silver)', borderRadius: 8 }} dangerouslySetInnerHTML={{ __html: previewSvg(files.collage, false) }} />
       <button className="btn btn--primary" onClick={() => downloadSvg(files.collage, `card-${id}-back-collage.svg`)}>
-        Download collage SVG (101.6 × 127 mm)
+        Download back SVG (101.6 × 127 mm)
       </button>
 
       <div className="spacer" />
