@@ -41,11 +41,25 @@ export function Export() {
 
       <div className="spacer" />
       <h3>Shooting-star keychain</h3>
-      <div style={{ width: 260, margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: previewSvg(files.charm.svg) }} />
+      <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
+        <figure style={{ margin: 0, width: '48%' }}>
+          <div dangerouslySetInnerHTML={{ __html: previewSvg(files.charm.svg) }} />
+          <figcaption className="muted" style={{ fontSize: 'var(--fs-xs)', textAlign: 'center' }}>Front: your flower</figcaption>
+        </figure>
+        <figure style={{ margin: 0, width: '48%' }}>
+          <div dangerouslySetInnerHTML={{ __html: previewSvg(files.charmBack) }} />
+          <figcaption className="muted" style={{ fontSize: 'var(--fs-xs)', textAlign: 'center' }}>Back: your constellation</figcaption>
+        </figure>
+      </div>
       <p>{files.charm.caption}</p>
-      <button className="btn btn--primary" onClick={() => downloadSvg(files.charm.svg, `card-${id}-charm.svg`)}>
-        Download charm SVG
-      </button>
+      <div className="stack">
+        <button className="btn btn--primary" onClick={() => downloadSvg(files.charm.svg, `card-${id}-star-front-flower.svg`)}>
+          Download star front SVG (flower)
+        </button>
+        <button className="btn btn--primary" onClick={() => downloadSvg(files.charmBack, `card-${id}-star-back-constellation.svg`)}>
+          Download star back SVG (constellation, mirrored)
+        </button>
+      </div>
       <p className="muted" style={{ fontSize: 'var(--fs-xs)', marginTop: 'var(--space-4)' }}>
         Layers: cut = red hairline, engrave = black, emboss = blue. Units: mm.
       </p>

@@ -54,7 +54,7 @@ export function layoutStars(stops: RouteStop[], seed: string): StarPos[] {
 }
 
 /** Dot-matrix star: dots along 8 rays (long and short), like a fiber-laser star. */
-function dotStar([cx, cy]: Pt, r: number): string[] {
+export function dotStar([cx, cy]: Pt, r: number): string[] {
   const out = [`<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(Math.max(0.5, r * 0.16))}" fill="#000" stroke="none"/>`];
   for (let k = 0; k < 8; k++) {
     const a = (k * Math.PI) / 4 - Math.PI / 2;
@@ -68,7 +68,7 @@ function dotStar([cx, cy]: Pt, r: number): string[] {
   return out;
 }
 
-function dottedLine(a: Pt, b: Pt, gap = 1.1, r = 0.22): string[] {
+export function dottedLine(a: Pt, b: Pt, gap = 1.1, r = 0.22): string[] {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const n = Math.max(1, Math.floor(len / gap));
   return Array.from({ length: n + 1 }, (_, i) => {
@@ -78,7 +78,7 @@ function dottedLine(a: Pt, b: Pt, gap = 1.1, r = 0.22): string[] {
 }
 
 /** Shorten a segment so it starts/ends just outside each star. */
-function trim(a: Pt, b: Pt, ra: number, rb: number): [Pt, Pt] {
+export function trim(a: Pt, b: Pt, ra: number, rb: number): [Pt, Pt] {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
   return [[a[0] + ux * (ra + 0.8), a[1] + uy * (ra + 0.8)], [b[0] - ux * (rb + 0.8), b[1] - uy * (rb + 0.8)]];

@@ -1,4 +1,6 @@
+import { findConnection } from '../data';
 import type { Artwork, RouteStop, SharedStop, ShapeStyle } from '../types';
+import { dotStar, dottedLine, trim } from './constellation';
 import { f, pathD, pointInPoly, seededRandom, type Pt } from './geom';
 import { svgDocument } from './svgdoc';
 
@@ -265,3 +267,73 @@ export function buildCharm(stops: RouteStop[], artworks: Map<string, Artwork>, o
 
 export const PETAL_SHAPES: PetalShape[] = ['round', 'pointed', 'heart', 'frilled'];
 export const BACKGROUNDS: Background[] = ['leaves', 'rays', 'ripples', 'speckle'];
+
+// ---------------------------------------------------------------- back: the constellation
+
+/**
+ * Back face of the star: the visitor's constellation, fitted inside the star.
+ * The outline and hole are MIRRORED, because the star is flipped over to
+ * engrave this side; the file lines up with the front when cut.
+ * Stars are spread through the body and arms (farthest-point sampling) and
+ * joined in route order around the centre, so lines never cross.
+ */
+export function charmBackSvg(p: CharmParams, stops: RouteStop[], sharedStops: SharedStop[]): string {
+  const g = starOutline(p);
+  const front = { outline: g.outline, hole: placeHole(g.outline, g.body) };
+  const mirror = ([x, y]: Pt): Pt => [g.width - x, y];
+  const outline = front.outline.map(mirror);
+  const hole = mirror(front.hole);
+  const body = mirror(g.body);
+
+  // Candidate positions: inside, ≥ 3.2 mm from the edge, clear of the hole.
+  const xs = outline.map((q) => q[0]), ys = outline.map((q) => q[1]);
+  const cand: Pt[] = [];
+  for (let y = Math.min(...ys); y <= Math.max(...ys); y += 1)
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 1) {
+      const pt: Pt = [x, y];
+      if (pointInPoly(pt, outline) && distToOutline(pt, outline) >= 3.2 && Math.hypot(x - hole[0], y - hole[1]) > HOLE_R + 4) cand.push(pt);
+    }
+  const n = stops.length;
+  // Farthest-point sampling from a per-visitor starting point, with a little
+  // randomness, so every back is laid out differently.
+  const rand = seededRandom('star-back' + p.seed);
+  const picked: Pt[] = [cand[Math.floor(rand() * cand.length)]];
+  while (picked.length < n && picked.length < cand.length) {
+    let best = cand[0], bestD = -1;
+    for (const c of cand) {
+      const d = Math.min(...picked.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1]))) * (0.8 + rand() * 0.4);
+      if (d > bestD) { bestD = d; best = c; }
+    }
+    picked.push(best);
+  }
+  // Order around the centre (clockwise from the top) so the path doesn't cross itself.
+  const ang = (q: Pt) => (Math.atan2(q[1] - body[1], q[0] - body[0]) + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI);
+  const ordered = picked.sort((a, b) => ang(a) - ang(b));
+
+  const stars = stops.map((s, i) => ({ s, at: ordered[i % ordered.length], r: 1.6 + 1.4 * Math.max(0, Math.min(1, s.matchStrength ?? 0.6)) }));
+  const engrave: string[] = [];
+  for (let i = 1; i < stars.length; i++) {
+    const a = stars[i - 1], b = stars[i];
+    if (a.s.status === 'upcoming' || b.s.status === 'upcoming') continue;
+    const [q1, q2] = trim(a.at, b.at, a.r, b.r);
+    const documented = !!b.s.connectionId && !!findConnection(a.s.artworkId, b.s.artworkId) && a.s.status === 'completed' && b.s.status === 'completed';
+    engrave.push(...(documented ? [`<path d="${pathD([q1, q2])}" stroke-width="0.3"/>`] : dottedLine(q1, q2, 1, 0.2)));
+  }
+  for (const st of stars) {
+    if (st.s.status === 'completed') engrave.push(...dotStar(st.at, st.r));
+    else if (st.s.status === 'skipped') engrave.push(`<circle cx="${f(st.at[0])}" cy="${f(st.at[1])}" r="${f(st.r * 0.55)}" stroke-width="0.25"/>`);
+  }
+  // Shared stops: a line from that star to the edge of the keychain.
+  for (const sh of sharedStops) {
+    const st = stars.find((x) => x.s.artworkId === sh.artworkId);
+    if (!st) continue;
+    const rad = (sh.angle * Math.PI) / 180, c = Math.cos(rad), sn = Math.sin(rad);
+    let t = st.r + 0.8;
+    while (pointInPoly([st.at[0] + c * t, st.at[1] + sn * t], outline) && distToOutline([st.at[0] + c * t, st.at[1] + sn * t], outline) > 0.6) t += 0.2;
+    engrave.push(`<path d="${pathD([[st.at[0] + c * (st.r + 0.8), st.at[1] + sn * (st.r + 0.8)], [st.at[0] + c * t, st.at[1] + sn * t]])}" stroke-width="0.3"/>`);
+  }
+  return svgDocument(g.width, g.height, [
+    { id: 'cut', elements: [`<path d="${pathD(outline, true)}"/>`, `<circle cx="${f(hole[0])}" cy="${f(hole[1])}" r="${HOLE_R}"/>`] },
+    { id: 'engrave', elements: engrave },
+  ], 'Invisible Thread — shooting-star charm, back (constellation, mirrored)');
+}
