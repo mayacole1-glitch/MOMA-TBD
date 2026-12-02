@@ -127,5 +127,11 @@ export interface Session {
   routeSource?: 'claude' | 'fallback' | 'demo';
   routeIntro?: string;
   sharedStops: SharedStop[];
-  finalShape: { params: Record<string, number | string>; caption: string } | null;
+  /** Charm design (Claude or fallback), cached until the completed stops change. */
+  finalShape: {
+    params: import('./laser/charm').CharmParams;
+    caption: string;
+    source: 'claude' | 'fallback';
+    basedOn: string;
+  } | null;
 }

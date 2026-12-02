@@ -1,14 +1,21 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { REVEAL_THRESHOLD } from '../lib/config';
-import { laserFilesFor, previewSvg } from '../lib/laser';
+import { charmKey, designCharmFor, laserFilesFor, previewSvg } from '../lib/laser';
 import { href } from '../lib/router';
-import { completedCount, useActiveSession } from '../lib/session';
+import { completedCount, updateActive, useActiveSession } from '../lib/session';
 import { NoCard } from './NoCard';
 
+/**
+ * FUNCTIONAL PLACEHOLDER for the blind box. Tapping the box asks Claude to
+ * design the charm (falls back to rules), saves it on the card, and reveals it.
+ */
 export function Reveal() {
   const session = useActiveSession();
-  const files = useMemo(() => (session ? laserFilesFor(session) : null), [session]);
-  if (!session || !files) return <NoCard />;
+  const [opening, setOpening] = useState(false);
+  const designed = !!session?.finalShape && session.finalShape.basedOn === charmKey(session);
+  const files = useMemo(() => (session && designed ? laserFilesFor(session) : null), [session, designed]);
+  if (!session) return <NoCard />;
+
   const done = completedCount(session);
   if (done < REVEAL_THRESHOLD) {
     return (
@@ -22,13 +29,43 @@ export function Reveal() {
       </>
     );
   }
+
+  const open = async () => {
+    setOpening(true);
+    const d = await designCharmFor(session);
+    if (d.error) console.warn('Charm fell back:', d.error);
+    updateActive((s) => {
+      s.finalShape = { params: d.params, caption: d.caption, source: d.source, basedOn: d.basedOn };
+      s.phase = 'revealed';
+    });
+    setOpening(false);
+  };
+
+  if (!designed || !files) {
+    return (
+      <>
+        <span className="eyebrow">Blind box</span>
+        <h2>Your shape is inside.</h2>
+        <button
+          className="btn btn--pink"
+          style={{ minHeight: 160, fontSize: 'var(--fs-lg)', borderRadius: 'var(--radius)' }}
+          onClick={open}
+          disabled={opening}
+          aria-busy={opening}
+        >
+          {opening ? 'Shaping your charm…' : 'Tap to open'}
+        </button>
+      </>
+    );
+  }
+
   return (
     <>
-      <span className="eyebrow">Blind box</span>
-      <h2>Your shape is ready.</h2>
-      <div style={{ width: 220, margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: previewSvg(files.charm.svg) }} />
-      <p>{files.charm.caption}</p>
-      <a className="btn btn--primary" href={href('/export')}>Go to export</a>
+      <span className="eyebrow">Blind box · {session.finalShape!.source}</span>
+      <h2>Your shape.</h2>
+      <div style={{ width: 240, margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: previewSvg(files.charm.svg) }} />
+      <p className="lede">{files.charm.caption}</p>
+      <a className="btn btn--primary" href={href('/export')}>Send it to the laser</a>
     </>
   );
 }

@@ -80,3 +80,8 @@ export async function checkClaude(): Promise<string> {
     return `Problem: ${String(e)}`;
   }
 }
+
+/** Tidy model text for display: trims stray JSON/quote characters and whitespace. */
+export function cleanText(t: string): string {
+  return (t ?? '').replace(/\s+/g, ' ').trim().replace(/^[\s"'{\[]+/, '').replace(/[\s"'}\]]+$/, '').trim();
+}

@@ -13,7 +13,7 @@ MoMA × Anthropic Creative Sprint prototype. Visitors tap an NFC aluminum card, 
 | 3 | Route generation (Claude) | ✅ engine + fallback; live Claude needs the Worker |
 | 4 | Constellation and stations | |
 | 5 | Shared stops | |
-| 6 | Blind box and shape generation | charm generator ✅, animation to do |
+| 6 | Blind box and shape generation | ✅ Claude-designed charm; box animation to do |
 | 7 | Laser export | collage + charm SVG ✅ |
 | 8 | Demo polish | |
 
@@ -93,7 +93,7 @@ The six Tuning In questions live in `src/lib/route/questions.ts` (final wording)
 ## Laser files (`src/lib/laser/`)
 
 - **Card back collage** (`collage.ts`): one torn-paper fragment per visited stop, textured by kind of work (halftone = photograph, brush = painting, crosshatch = drawing/print, contours = sculpture, plan = architecture, grid = design, weave = textile, scanlines = film/video). Skipped stops are empty outlines; shared stops draw a line to the card edge. No clipPaths.
-- **Charm** (`charm.ts`): one bold, soft-edged silhouette from the moodboard families: pebble, flower, scalloped badge, sparkle, soft star, wavy slab, tulip. The route's artwork styles limit which families fit; the visitor's themes choose among them. Petal/point count = stops, depth = match strength, tilt = wish word, engraved surface = texture of the closest-matching work. Every outline is smoothed (no sharp corners) and the keyring hole is placed where there's enough metal around it. Parameters are plain values, ready for Claude to choose later.
+- **Charm** (`charm.ts`): one bold, soft-edged silhouette from the moodboard families: pebble, flower, scalloped badge, sparkle, soft star, wavy slab, tulip. The route's artwork styles limit which families fit; the visitor's themes choose among them. Petal/point count = stops, depth = match strength, tilt = wish word, engraved surface = texture of the closest-matching work. Every outline is smoothed (no sharp corners) and the keyring hole is placed where there's enough metal around it. **Claude designs it** at the blind-box reveal (`claudeCharm.ts`): given the completed works (facts, style, themes, texture, match) and the visitor's answers, it picks the family, count, depth, softness, tilt and which work's texture to engrave, and writes the caption. Code clamps every value and draws the SVG; on any failure the rule-based design is used. The design is saved on the card and reused by the export.
 - SVGs are in mm with layers: `cut` red hairline, `engrave` black, `emboss` blue. Confirm the color convention with the laser operator.
 
 ## Code map

@@ -1,5 +1,5 @@
 import { artworks, getArtwork } from '../data';
-import { ClaudeUnavailable } from '../claude';
+import { ClaudeUnavailable, cleanText } from '../claude';
 import { isDemo } from '../config';
 import type { CalibrationAnswers, RouteStop } from '../types';
 import { claudeRoute, pickCandidates } from './claudeRoute';
@@ -27,10 +27,10 @@ export async function generateRoute(answers: CalibrationAnswers, seed: string): 
   try {
     const r = await claudeRoute(answers, profile, candidates);
     const works = r.stops.map((s) => getArtwork(s.artworkId)!);
-    const reasons = new Map(r.stops.map((s) => [s.artworkId, s.personalReason]));
-    const links = new Map(r.stops.filter((s) => s.personalLink).map((s) => [s.artworkId, s.personalLink]));
+    const reasons = new Map(r.stops.map((s) => [s.artworkId, cleanText(s.personalReason)]));
+    const links = new Map(r.stops.filter((s) => s.personalLink).map((s) => [s.artworkId, cleanText(s.personalLink)]));
     const match = new Map(scored.map((s) => [s.artwork.id, s.match]));
-    return { stops: toStops(works, reasons, links, match), intro: r.intro, source: 'claude', profile };
+    return { stops: toStops(works, reasons, links, match), intro: cleanText(r.intro), source: 'claude', profile };
   } catch (e) {
     const fb = fallbackRoute(scored, profile);
     return {
