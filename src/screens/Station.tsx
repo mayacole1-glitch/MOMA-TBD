@@ -37,9 +37,20 @@ export function Station({ stationId }: { stationId: string }) {
       <p className="muted">
         {art.artist}, {art.date}. {art.medium}.
       </p>
-      <div className="panel">
-        <p style={{ margin: 0 }}>{art.factCard}</p>
-      </div>
+      {(art.factCard || art.description) && (
+        <div className="panel">
+          <p style={{ margin: 0 }}>{art.factCard ?? art.description}</p>
+        </div>
+      )}
+      {stop?.personalReason && (
+        <p style={{ marginTop: 'var(--space-4)' }}>
+          <span className="eyebrow">Why it’s on your thread · interpretation</span>
+          {stop.personalReason}
+        </p>
+      )}
+      <p className="muted" style={{ fontSize: 'var(--fs-xs)' }}>
+        Floor {art.floor ?? '?'} ({art.floorSource}). Data: MoMA collection. <a href={art.momaUrl} target="_blank" rel="noreferrer">moma.org</a>
+      </p>
       <div className="spacer" />
       {!stop ? (
         <p className="muted">This work isn’t on your route.</p>

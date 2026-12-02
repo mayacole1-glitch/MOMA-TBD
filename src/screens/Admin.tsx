@@ -11,7 +11,8 @@ import {
   updateActive,
   useActiveSession,
 } from '../lib/session';
-import { stubRoute } from '../lib/stubRoute';
+import { generateRoute } from '../lib/route';
+import { SAMPLE_VISITORS } from '../lib/route/samples';
 
 /** Hidden control room for the presentation: #/admin */
 export function Admin() {
@@ -19,17 +20,37 @@ export function Admin() {
   const [demo, setDemoState] = useState(isDemo());
   const all = store.list();
 
-  const jumpTo = (target: 'calibrate' | 'route' | 'reveal-ready') => {
+  const loadSample = async (key: string) => {
+    if (!session) return;
+    const sample = SAMPLE_VISITORS[key];
+    const r = await generateRoute(sample.answers, session.cardId);
+    updateActive((s) => {
+      s.calibration = sample.answers;
+      s.phase = 'routed';
+      s.route = r.stops;
+      s.routeSource = r.source;
+      s.routeIntro = r.intro;
+    });
+    navigate('/route');
+  };
+
+  const jumpTo = async (target: 'calibrate' | 'route' | 'reveal-ready') => {
     if (!session) return;
     const s = structuredClone(session);
+    if (target !== 'calibrate' && !s.route) {
+      const r = await generateRoute(SAMPLE_VISITORS.dreamer.answers, s.cardId);
+      s.calibration = SAMPLE_VISITORS.dreamer.answers;
+      s.route = r.stops;
+      s.routeSource = r.source;
+      s.routeIntro = r.intro;
+    }
     if (target === 'calibrate') {
       s.phase = 'calibrating';
       s.route = null;
       s.calibrationStep = 0;
     } else {
       s.phase = 'routed';
-      s.route = s.route ?? stubRoute();
-      s.route.forEach((r, i) => {
+      s.route!.forEach((r, i) => {
         r.status = target === 'reveal-ready' && i < REVEAL_THRESHOLD ? 'completed' : 'upcoming';
       });
     }
@@ -75,6 +96,9 @@ export function Admin() {
           </dl>
           <div className="spacer" />
           <div className="stack">
+            {Object.entries(SAMPLE_VISITORS).map(([k, v]) => (
+              <button key={k} className="btn btn--cobalt" onClick={() => loadSample(k)}>Route for sample: {v.label}</button>
+            ))}
             <button className="btn" onClick={() => jumpTo('calibrate')}>Jump: start of Tuning In</button>
             <button className="btn" onClick={() => jumpTo('route')}>Jump: fresh route</button>
             <button className="btn" onClick={() => jumpTo('reveal-ready')}>Jump: {REVEAL_THRESHOLD} stops done (reveal ready)</button>

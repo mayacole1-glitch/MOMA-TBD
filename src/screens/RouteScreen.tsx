@@ -1,6 +1,6 @@
 import { AluminumCard, CARD_W, CARD_H, type PreviewStar } from '../components/AluminumCard';
 import { REVEAL_THRESHOLD } from '../lib/config';
-import { getArtwork, connections } from '../lib/data';
+import { getArtwork, getConnectionById } from '../lib/data';
 import { href } from '../lib/router';
 import { completedCount, useActiveSession } from '../lib/session';
 import { NoCard } from './NoCard';
@@ -28,17 +28,19 @@ export function RouteScreen() {
 
   return (
     <>
-      <span className="eyebrow">Your constellation</span>
+      <span className="eyebrow">Your constellation · {session.routeSource}</span>
       <h2>{route.length} stops</h2>
+      {session.routeIntro && <p className="lede">{session.routeIntro}</p>}
       <div className="card-preview">
         <AluminumCard stars={stars} label={`Card with ${done} of ${route.length} stars engraved`} />
       </div>
 
       <h3>Your thread</h3>
       <ol className="stack" style={{ paddingLeft: '1.25rem' }}>
-        {route.map((stop) => {
+        {route.map((stop, i) => {
           const art = getArtwork(stop.artworkId);
-          const conn = connections.find((c) => c.id === stop.connectionId);
+          const prev = route[i - 1];
+          const conn = prev ? getConnectionById(stop.connectionId, prev.artworkId, stop.artworkId) : undefined;
           return (
             <li key={stop.artworkId}>
               <a href={href('/station/' + stop.artworkId)}>
@@ -46,8 +48,9 @@ export function RouteScreen() {
               </a>{' '}
               <span className="muted">
                 — {art?.artist}, floor {art?.floor} · {stop.status}
-                {conn ? ` · documented link (${conn.type})` : ''}
               </span>
+              {conn && <div style={{ fontSize: 'var(--fs-sm)' }}>━ {conn.text}</div>}
+              {!conn && stop.personalLink && <div className="muted" style={{ fontSize: 'var(--fs-sm)' }}>┅ {stop.personalLink}</div>}
             </li>
           );
         })}

@@ -5,7 +5,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "moma:fetch": "NODE_USE_ENV_PROXY=1 node scripts/moma/fetch.mjs",
+    "moma:pool": "node scripts/moma/build-pool.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

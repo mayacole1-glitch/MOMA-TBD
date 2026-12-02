@@ -1,8 +1,1 @@
-[
-  { "id": "c-01-02", "from": "ph-01", "to": "ph-02", "type": "movement", "text": "PLACEHOLDER. Documented connection text goes here (human-reviewed)." },
-  { "id": "c-01-05", "from": "ph-01", "to": "ph-05", "type": "technique", "text": "PLACEHOLDER. Documented connection text goes here (human-reviewed)." },
-  { "id": "c-03-07", "from": "ph-03", "to": "ph-07", "type": "material", "text": "PLACEHOLDER. Documented connection text goes here (human-reviewed)." },
-  { "id": "c-04-06", "from": "ph-04", "to": "ph-06", "type": "influence", "text": "PLACEHOLDER. Documented connection text goes here (human-reviewed)." },
-  { "id": "c-02-06", "from": "ph-02", "to": "ph-06", "type": "exhibited-together", "text": "PLACEHOLDER. Documented connection text goes here (human-reviewed)." },
-  { "id": "c-05-08", "from": "ph-05", "to": "ph-08", "type": "exhibited-together", "text": "PLACEHOLDER. Documented connection text goes here (human-reviewed)." }
-]
+[]
