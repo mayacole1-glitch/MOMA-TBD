@@ -2,7 +2,8 @@ import { callClaudeJson, imageBlock, type ContentBlock } from '../claude';
 import { factsFor, findConnection } from '../data';
 import type { Artwork, CalibrationAnswers } from '../types';
 import { MAX_STOPS, MIN_STOPS } from './fallback';
-import { isWalkingOrder } from './order';
+import { isWalkingOrder, walkingOrder } from './order';
+import { templateLink } from './fallback';
 import type { Profile } from './profile';
 import { QUESTIONS, answerText } from './questions';
 import type { Scored } from './score';
@@ -14,11 +15,13 @@ Rules:
 - At most one work marked famous. Prefer a diverse range of artists, eras, and kinds of work (painting, photography, design, sculpture…).
 - Order the route so it can be walked: highest floor first, then downward. Within a floor, any order.
 - Where you can, place works with a DOCUMENTED LINK next to each other.
-- personalReason (1–2 sentences, second person) links the work to what this visitor said, drew, or expressed. If they sent a photo of their face or pose, refer only to the mood or gesture ("your stretched-out pose"), never to their appearance, age, gender, ethnicity, or identity. It is interpretation: phrase it as a reading ("this could feel like…", "we see…"), never as fact.
-- personalLink (1 sentence) connects each work to the previous stop as interpretation. Empty string for the first stop.
+- Never say two works were exhibited, shown, or installed together unless that exact pair appears in DOCUMENTED LINKS.
+- personalReason (one sentence, at most 25 words, second person) links the work to what this visitor said, drew, or expressed. If they sent a photo of their face or pose, refer only to the mood or gesture ("your stretched-out pose"), never to their appearance, age, gender, ethnicity, or identity. It is interpretation: phrase it as a reading ("this could feel like…", "we see…"), never as fact.
+- personalLink (at most 15 words) connects each work to the previous stop as interpretation. Empty string for the first stop.
+- Never mention floors, galleries, rooms, or where works are in the building; locations are unverified.
 - FACTS: you may only state facts given in a candidate's facts. Never invent artist intent, biography, dates, techniques, history, or what a work depicts beyond its title and description. If unsure, talk about the visitor's answer instead.
 - Warm, curious, concise. No exclamation marks. No art-jargon.
-- intro: one sentence introducing the thread you found in their answers.`;
+- intro: one sentence (at most 25 words) introducing the thread you found in their answers.`;
 
 export const ROUTE_SCHEMA = {
   type: 'object',
@@ -48,6 +51,9 @@ export interface ClaudeRoute {
 }
 
 export const CANDIDATE_COUNT = 30;
+
+/** Route building is a one-time moment with a loading screen, so it gets longer than other calls. */
+export const ROUTE_TIMEOUT_MS = 15000;
 
 /** Top matches plus a few wild cards, so Claude can surprise without scanning the whole pool. */
 export function pickCandidates(scored: Scored[]): Scored[] {
@@ -95,25 +101,66 @@ export function buildRouteRequest(answers: CalibrationAnswers, profile: Profile,
   return blocks;
 }
 
-/** Reject anything that breaks the rules; the caller falls back. */
+const EXHIBIT_CLAIM = /\b(exhibit|exhibition|shown|show|installation|installed|displayed|hung|gallery)\b/i;
+
+/**
+ * Check Claude's route against the rules, repairing what code can fix:
+ *  - extra famous works are dropped (if at least MIN_STOPS remain)
+ *  - stops are put back into walking order (their dotted links are redrawn)
+ *  - dotted links that claim an undocumented exhibition are replaced
+ * Returns the repaired route, or a problem string (the caller falls back).
+ */
+export function repairRoute(r: ClaudeRoute, candidates: Scored[]): ClaudeRoute | string {
+  const ids = new Map(candidates.map((c) => [c.artwork.id, c.artwork]));
+  if (!r || !Array.isArray(r.stops)) return 'no stops';
+  const seen = new Set<string>();
+  let stops = r.stops.filter((s) => {
+    if (!ids.has(s.artworkId) || seen.has(s.artworkId) || !s.personalReason?.trim()) return false;
+    seen.add(s.artworkId);
+    return true;
+  });
+  // At most one famous work: keep the first.
+  let famous = 0;
+  stops = stops.filter((s) => !ids.get(s.artworkId)!.famous || famous++ === 0);
+  // One work per artist.
+  const artists = new Set<number>();
+  stops = stops.filter((s) => {
+    const a = ids.get(s.artworkId)!;
+    if (a.artists.some((p) => artists.has(p.id))) return false;
+    a.artists.forEach((p) => artists.add(p.id));
+    return true;
+  });
+  if (stops.length < MIN_STOPS) return `only ${stops.length} valid stops`;
+  if (stops.length > MAX_STOPS) stops = stops.slice(0, MAX_STOPS);
+
+  // Walking order; links written for a different neighbour are redrawn.
+  const works = stops.map((s) => ids.get(s.artworkId)!);
+  let ordered = stops;
+  if (!isWalkingOrder(works)) {
+    const order = walkingOrder(works).map((a) => a.id);
+    ordered = order.map((id) => stops.find((s) => s.artworkId === id)!);
+  }
+  const fixed = ordered.map((s, i) => {
+    const prev = ordered[i - 1];
+    if (!prev) return { ...s, personalLink: '' };
+    const prevWork = ids.get(prev.artworkId)!, work = ids.get(s.artworkId)!;
+    const wasNeighbour = stops.indexOf(s) - stops.indexOf(prev) === 1;
+    const claimsExhibit = EXHIBIT_CLAIM.test(s.personalLink ?? '') && !findConnection(prev.artworkId, s.artworkId);
+    return { ...s, personalLink: !wasNeighbour || claimsExhibit || !s.personalLink ? templateLink(prevWork, work) : s.personalLink };
+  });
+  return { intro: r.intro, stops: fixed };
+}
+
+/** Strict check (used in tests): null if the route already follows every rule. */
 export function validateRoute(r: ClaudeRoute, candidates: Scored[]): string | null {
   const ids = new Map(candidates.map((c) => [c.artwork.id, c.artwork]));
   if (!r || !Array.isArray(r.stops)) return 'no stops';
   if (r.stops.length < MIN_STOPS || r.stops.length > MAX_STOPS) return `bad length ${r.stops.length}`;
-  const seen = new Set<string>();
-  const works: Artwork[] = [];
-  for (const s of r.stops) {
-    const a = ids.get(s.artworkId);
-    if (!a) return `unknown id ${s.artworkId}`;
-    if (seen.has(s.artworkId)) return `duplicate ${s.artworkId}`;
-    if (!s.personalReason?.trim()) return 'empty reason';
-    seen.add(s.artworkId);
-    works.push(a);
-  }
-  if (works.filter((a) => a.famous).length > 1) return 'more than one famous work';
-  const artistIds = works.flatMap((a) => a.artists.map((p) => p.id));
-  if (new Set(artistIds).size !== artistIds.length) return 'repeated artist';
-  if (!isWalkingOrder(works)) return 'not in floor order';
+  const works = r.stops.map((s) => ids.get(s.artworkId));
+  if (works.some((a) => !a)) return 'unknown id';
+  if (new Set(r.stops.map((s) => s.artworkId)).size !== r.stops.length) return 'duplicate';
+  if (works.filter((a) => a!.famous).length > 1) return 'more than one famous work';
+  if (!isWalkingOrder(works as Artwork[])) return 'not in floor order';
   return null;
 }
 
@@ -122,8 +169,9 @@ export async function claudeRoute(answers: CalibrationAnswers, profile: Profile,
     system: ROUTE_SYSTEM,
     content: buildRouteRequest(answers, profile, candidates),
     schema: ROUTE_SCHEMA,
+    timeoutMs: ROUTE_TIMEOUT_MS,
   });
-  const problem = validateRoute(result, candidates);
-  if (problem) throw new Error(`Invalid route from Claude: ${problem}`);
-  return result;
+  const repaired = repairRoute(result, candidates);
+  if (typeof repaired === 'string') throw new Error(`Invalid route from Claude: ${repaired}`);
+  return repaired;
 }
