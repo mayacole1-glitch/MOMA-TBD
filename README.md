@@ -92,9 +92,10 @@ The six Tuning In questions live in `src/lib/route/questions.ts` (final wording)
 
 ## Laser files (`src/lib/laser/`)
 
+- **Cards are 2.5 × 3 in (63.5 × 76.2 mm).**
 - **Card front: constellation** (`constellation.ts`): one star per stop in route order, flowing from the top of the card (top floor) down, so the path never crosses itself. Completed = engraved dot-matrix star (bigger = closer match); skipped = open ring ("dark star"); upcoming = not engraved (faint on screen). Solid line = documented connection, dotted line = personal link (real dots, not dasharray); shared stop = a line off the card edge. The on-screen card renders the same geometry.
 - **Card back: collage** (`collage.ts` + `motifs.ts`): one cut-paper piece per stop reached, laid out on a loose grid with the best matches on top. Each piece is engraved with one of 18 motifs that echo how the work was made or its movement's visual language — stipple (Seurat), swirl (Van Gogh), bands (Rothko), De Stijl grid (Mondrian), drip (Pollock), target (Johns), stripes (Newman), constructivist (Popova, Lissitzky), biomorphic (Miró, Arp, Matisse), typewriter (text art), repeat (Warhol, Kusama), halftone (photography), weave, contour, plan, scanline, crosshatch, isometric. Piece shapes follow the motif (circle for target, arch for constructivist, strip for stripes…). Claude picks each work's motif at the reveal; artist/medium rules otherwise. Never a reproduction of the image; no clipPaths.
-- **Charm** (`charm.ts`): one bold, soft-edged silhouette from the moodboard families: pebble, flower, scalloped badge, sparkle, soft star, wavy slab, tulip. The route's artwork styles limit which families fit; the visitor's themes choose among them. Petal/point count = stops, depth = match strength, tilt = wish word, engraved surface = texture of the closest-matching work. Every outline is smoothed (no sharp corners) and the keyring hole is placed where there's enough metal around it. **Claude designs it** at the blind-box reveal (`claudeCharm.ts`): given the completed works (facts, style, themes, texture, match) and the visitor's answers, it picks the family, count, depth, softness, tilt and which work's texture to engrave, and writes the caption. Code clamps every value and draws the SVG; on any failure the rule-based design is used. The design is saved on the card and reused by the export.
+- **Keychain** (`charm.ts`): a soft-tipped shooting star (five points, one stretched into a tail) that always fits inside the 2.5 × 3 in card footprint (~59 mm wide), with a small 3 mm keyring hole placed where there's enough metal. One face is engraved with a **halftone flower generated for each visitor** (0.7 mm dot grid; big dots = dark): petal count, petal shape (round / pointed / heart / frilled), one or two rings, centre size, background (leaves / rays / ripples / speckle), contrast and tilt. **Claude designs it** at the blind-box reveal (`claudeCharm.ts`) from the completed works and the visitor's answers, in the same call that picks the collage motifs, and writes the caption. Code clamps every value and draws the SVG; rule-based design as fallback. No artwork image is reproduced.
 - SVGs are in mm with layers: `cut` red hairline, `engrave` black, `emboss` blue. Confirm the color convention with the laser operator.
 
 ## Code map
@@ -108,7 +109,7 @@ src/
   lib/route/          route engine (questions, profile, scoring, Claude, fallback)
   lib/laser/          collage + charm SVG generators
   lib/claude.ts       Worker client (8 s timeout, structured JSON)
-  components/AluminumCard.tsx  brushed-aluminum SVG card in mm (101.6 × 127)
+  components/AluminumCard.tsx  brushed-aluminum SVG card in mm (63.5 × 76.2 = 2.5 × 3 in)
   screens/            one file per route
   data/pool.json      route pool built from MoMA data (generated; don't hand-edit)
   data/connections.json  human-reviewed documented connections

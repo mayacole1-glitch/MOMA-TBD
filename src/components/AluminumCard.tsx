@@ -1,12 +1,13 @@
 import { useId } from 'react';
 
 /**
- * On-screen card: brushed aluminum, 4 × 5 in (101.6 × 127 mm), drawn in mm so
+ * On-screen card: brushed aluminum, 2.5 × 3 in (63.5 × 76.2 mm), drawn in mm so
  * the same coordinate system can later feed the laser export.
  * Phase 1: a static preview with a few engraved dot-matrix stars.
  */
-export const CARD_W = 101.6;
-export const CARD_H = 127;
+export const CARD_W = 63.5;
+export const CARD_H = 76.2;
+export const CARD_RADIUS = 3;
 
 interface Props {
   /** Engraving markup in mm (e.g. from buildConstellation / buildCollage). */
@@ -63,12 +64,12 @@ export function AluminumCard({ engraving = '', overlay = '', label = 'Your alumi
         </filter>
       </defs>
 
-      <rect width={CARD_W} height={CARD_H} rx="5" fill={`url(#${metal})`} />
-      <rect width={CARD_W} height={CARD_H} rx="5" fill="#888" filter={`url(#${brush})`} />
-      <rect x="4" y="4" width={CARD_W - 8} height={CARD_H - 8} rx="3" fill="none" stroke="#b9bcbe" strokeWidth="1.2" filter={`url(#${emboss})`} />
+      <rect width={CARD_W} height={CARD_H} rx={CARD_RADIUS} fill={`url(#${metal})`} />
+      <rect width={CARD_W} height={CARD_H} rx={CARD_RADIUS} fill="#888" filter={`url(#${brush})`} />
+      <rect x="2.5" y="2.5" width={CARD_W - 5} height={CARD_H - 5} rx="2" fill="none" stroke="#b9bcbe" strokeWidth="0.8" filter={`url(#${emboss})`} />
 
       {/* NFC tag hint */}
-      <circle cx={CARD_W - 12} cy={CARD_H - 12} r="4" fill="none" stroke="#9a9d9f" strokeWidth="0.3" strokeDasharray="0.6 0.6" />
+      <circle cx={CARD_W - 8} cy={CARD_H - 8} r="3" fill="none" stroke="#9a9d9f" strokeWidth="0.3" strokeDasharray="0.6 0.6" />
 
       <g
         filter={`url(#${engrave})`}

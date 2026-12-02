@@ -29,19 +29,19 @@ export function Export() {
       <h3>Card front: your constellation</h3>
       <div className="card-preview" style={{ background: 'var(--silver)', borderRadius: 8 }} dangerouslySetInnerHTML={{ __html: previewSvg(files.constellation, false) }} />
       <button className="btn btn--primary" onClick={() => downloadSvg(files.constellation, `card-${id}-front-constellation.svg`)}>
-        Download front SVG (101.6 × 127 mm)
+        Download front SVG (63.5 × 76.2 mm)
       </button>
 
       <div className="spacer" />
       <h3>Card back: collage</h3>
       <div className="card-preview" style={{ background: 'var(--silver)', borderRadius: 8 }} dangerouslySetInnerHTML={{ __html: previewSvg(files.collage, false) }} />
       <button className="btn btn--primary" onClick={() => downloadSvg(files.collage, `card-${id}-back-collage.svg`)}>
-        Download back SVG (101.6 × 127 mm)
+        Download back SVG (63.5 × 76.2 mm)
       </button>
 
       <div className="spacer" />
-      <h3>Keychain charm</h3>
-      <div style={{ width: 200, margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: previewSvg(files.charm.svg) }} />
+      <h3>Shooting-star keychain</h3>
+      <div style={{ width: 260, margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: previewSvg(files.charm.svg) }} />
       <p>{files.charm.caption}</p>
       <button className="btn btn--primary" onClick={() => downloadSvg(files.charm.svg, `card-${id}-charm.svg`)}>
         Download charm SVG

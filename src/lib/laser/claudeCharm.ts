@@ -2,51 +2,44 @@ import { callClaudeJson, cleanText } from '../claude';
 import { factsFor } from '../data';
 import { THEME_OPTIONS } from '../route/questions';
 import type { Artwork, Session } from '../types';
-import { charmParamsFromRoute, charmCaption, type CharmFamily, type CharmParams } from './charm';
+import { BACKGROUNDS, charmParamsFromRoute, charmCaption, PETAL_SHAPES, type CharmParams } from './charm';
 import { MOTIFS, motifFor, type Motif } from './motifs';
 
 /**
- * Claude designs the charm: it chooses the family and a few numbers, and writes
- * the caption. Code validates/clamps everything and draws the SVG. Any failure
- * falls back to the deterministic design.
+ * Claude designs the charm's halftone flower (engraved on a shooting-star
+ * keychain) and picks the card-back collage motifs, and writes the caption.
+ * Code validates/clamps everything and draws the SVG. Any failure falls back
+ * to the rule-based design.
  */
-export const FAMILIES: Record<CharmFamily, { looks: string; count: string }> = {
-  blob: { looks: 'a smooth pebble or bean, no points', count: 'ignored' },
-  flower: { looks: 'round petals meeting in soft dips, like a clover or daisy', count: '4–8 petals' },
-  scallop: { looks: 'a round badge with many shallow scallops, like a sunflower or seal', count: '8–16 scallops' },
-  sparkle: { looks: 'a twinkle star with curved, concave sides and soft tips', count: '4 or 8 points' },
-  star: { looks: 'a chunky star with fat rounded points', count: '5 or 6 points' },
-  wave: { looks: 'a tall slab with straight top and bottom and wavy sides', count: '2–4 waves per side' },
-  tulip: { looks: 'a U-shaped cup with three soft tips on top, like a tulip', count: 'ignored' },
-};
-const COUNT_RANGE: Record<CharmFamily, [number, number]> = {
-  blob: [5, 5], flower: [4, 8], scallop: [8, 16], sparkle: [4, 8], star: [5, 6], wave: [2, 4], tulip: [5, 5],
-};
+const SYSTEM = `You design the engraving on a small shooting-star keychain for a museum visitor, as the final reveal of their personal route through The Museum of Modern Art. A laser cuts the star and engraves a HALFTONE FLOWER on its face (dots: big in dark areas, small in light ones). The star shape is fixed; you design the flower, so it feels like THEIR route.
 
-const SYSTEM = `You design a small metal keychain charm for a museum visitor, as the final reveal of their personal route through The Museum of Modern Art. A laser cuts the outline and engraves a texture on its face.
+Flower parameters:
+- petals 4–10 (a natural choice is one per completed work, but follow the route's character)
+- petalShape: round (soft, organic works), pointed (sharp, structured works), heart (figures, people, warmth), frilled (woven, layered, playful)
+- layers: 1 or 2 (a second inner ring for rich, dense routes)
+- center 0.1–0.35: size of the dark centre (bigger = more inward, quieter)
+- background: leaves (nature, home), rays (light, city, structure), ripples (water, time, sound), speckle (night, play)
+- rotation 0–359, contrast 0.7–1.2 (bolder for strong matches or bold answers), flowerSize 0.8–1.2
+- tilt −6 to 6 degrees: a small lean of the whole star, e.g. from their wish word
 
-Choose ONE family:
-${Object.entries(FAMILIES).map(([k, v]) => `- ${k}: ${v.looks} (count: ${v.count})`).join('\n')}
-
-Make it feel like THEIR route: let the forms, materials and moods of the works they actually saw lead (sharp, structured works suit stars and sparkles; soft or organic works suit pebbles, waves and flowers; woven or repeated patterns suit scallops; figures and living things suit flowers and tulips), coloured by their answers. Avoid the obvious choice when the route is mixed.
-- count: within the family's range.
-- depth 0–1: how pronounced the petals/points/waves are (bolder for strong matches or bold answers).
-- roundness 0–1: extra softness (all charms are already soft-edged).
-- tilt −12 to 12 degrees: a small lean, e.g. from their wish word.
-- motifs: for EVERY completed work, choose the engraving motif (for the card-back collage) that best echoes how that work was made or the visual language of its artist/movement. Use your knowledge of the artist and period, but pick only from:
+Also choose, for EVERY completed work, the engraving motif for the card-back collage that best echoes how that work was made or the visual language of its artist/movement. Use your knowledge of the artist and period, but pick only from:
 ${Object.entries(MOTIFS).map(([k, v]) => `  - ${k}: ${v}`).join('\n')}
-- textureFrom: the id of one completed work whose motif is also engraved on the charm (usually the work that best sums up the route).
-- caption: 1–2 sentences, at most 40 words, second person, warm, no exclamation marks. Say what the shape is and why, naming one or two of their works. Phrase connections as interpretation ("we see", "could feel like"). Only state facts given below; never invent history or artist intent; never mention gender.`;
+
+caption: 1–2 sentences, at most 40 words, second person, warm, no exclamation marks. Say what the flower is like and why, naming one or two of their works. Phrase connections as interpretation ("we see", "could feel like"). Only state facts given below; never invent history or artist intent; never mention gender.`;
 
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['family', 'count', 'depth', 'roundness', 'tilt', 'motifs', 'textureFrom', 'caption'],
+  required: ['petals', 'petalShape', 'layers', 'center', 'background', 'rotation', 'contrast', 'flowerSize', 'tilt', 'motifs', 'caption'],
   properties: {
-    family: { type: 'string', enum: Object.keys(FAMILIES) },
-    count: { type: 'integer' },
-    depth: { type: 'number' },
-    roundness: { type: 'number' },
+    petals: { type: 'integer' },
+    petalShape: { type: 'string', enum: PETAL_SHAPES },
+    layers: { type: 'integer', enum: [1, 2] },
+    center: { type: 'number' },
+    background: { type: 'string', enum: BACKGROUNDS },
+    rotation: { type: 'number' },
+    contrast: { type: 'number' },
+    flowerSize: { type: 'number' },
     tilt: { type: 'number' },
     motifs: {
       type: 'array',
@@ -57,21 +50,14 @@ const SCHEMA = {
         properties: { artworkId: { type: 'string' }, motif: { type: 'string', enum: Object.keys(MOTIFS) } },
       },
     },
-    textureFrom: { type: 'string' },
     caption: { type: 'string' },
   },
 } as const;
 
-interface ClaudeCharm {
-  family: CharmFamily;
-  count: number;
-  depth: number;
-  roundness: number;
-  tilt: number;
+type ClaudeCharm = Pick<CharmParams, 'petals' | 'petalShape' | 'layers' | 'center' | 'background' | 'rotation' | 'contrast' | 'flowerSize' | 'tilt'> & {
   motifs: { artworkId: string; motif: Motif }[];
-  textureFrom: string;
   caption: string;
-}
+};
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 
@@ -118,7 +104,7 @@ function request(session: Session, artworks: Map<string, Artwork>, baseline: Cha
     `COMPLETED WORKS (${done.length})`,
     ...lines,
     '',
-    `A rule-based design would be: ${baseline.family}, count ${baseline.count}. You may choose differently.`,
+    `A rule-based design would be: ${baseline.petals} ${baseline.petalShape} petals, ${baseline.layers} layer(s), ${baseline.background} background. You may choose differently.`,
   ].join('\n');
 }
 
@@ -134,26 +120,23 @@ export async function designCharm(session: Session, artworks: Map<string, Artwor
       system: SYSTEM,
       content: [{ type: 'text', text: request(session, artworks, baseline) }],
       schema: SCHEMA,
-      maxTokens: 600,
+      maxTokens: 900,
       timeoutMs: 15000,
     });
-    if (!(r.family in FAMILIES)) throw new Error(`unknown family ${r.family}`);
     if (!r.caption?.trim()) throw new Error('empty caption');
-    const [lo, hi] = COUNT_RANGE[r.family];
-    let count = Math.round(clamp(r.count, lo, hi));
-    if (r.family === 'sparkle') count = count >= 6 ? 8 : 4; // only 4- or 8-point sparkles look right
     const motifs = rulesMotifs(stops, artworks);
     for (const m of r.motifs ?? []) if (completedIds.has(m.artworkId) && m.motif in MOTIFS) motifs[m.artworkId] = m.motif;
-    const from = completedIds.has(r.textureFrom) ? r.textureFrom : baseline.textureFrom;
     const params: CharmParams = {
       ...baseline,
-      family: r.family,
-      count,
-      depth: clamp(r.depth, 0.3, 1),
-      roundness: clamp(r.roundness, 0.2, 1),
-      tilt: clamp(r.tilt, -12, 12),
-      texture: from ? motifs[from] ?? 'none' : 'none',
-      textureFrom: from,
+      petals: Math.round(clamp(r.petals, 4, 10)),
+      petalShape: PETAL_SHAPES.includes(r.petalShape) ? r.petalShape : baseline.petalShape,
+      layers: r.layers === 2 ? 2 : 1,
+      center: clamp(r.center, 0.1, 0.35),
+      background: BACKGROUNDS.includes(r.background) ? r.background : baseline.background,
+      rotation: ((Math.round(r.rotation) % 360) + 360) % 360,
+      contrast: clamp(r.contrast, 0.7, 1.2),
+      flowerSize: clamp(r.flowerSize, 0.8, 1.2),
+      tilt: clamp(r.tilt, -6, 6),
     };
     return { params, caption: cleanText(r.caption), source: 'claude', basedOn, motifs };
   } catch (e) {

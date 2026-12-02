@@ -19,7 +19,7 @@ export interface CollageInput {
   motifs?: Record<string, Motif>; // artworkId → motif (from Claude); rules otherwise
 }
 
-const MARGIN = 6;
+const MARGIN = 4;
 
 function tornPiece(rand: () => number, w: number, h: number): Poly {
   const pts: Pt[] = [];
@@ -112,7 +112,7 @@ export function layoutPieces({ stops, artworks, seed, motifs = {} }: CollageInpu
   const reached = stops.filter((s) => s.status !== 'upcoming');
   const n = reached.length;
   if (!n) return [];
-  const cols = n <= 2 ? 1 : n <= 6 ? 2 : 3;
+  const cols = n <= 2 ? 1 : n <= 8 ? 2 : 3; // small card: 2 columns up to 8 pieces
   const rows = Math.ceil(n / cols);
   const innerW = CARD_W - 2 * MARGIN, innerH = CARD_H - 2 * MARGIN;
   const cw = innerW / cols, ch = innerH / rows;
@@ -162,7 +162,7 @@ export function buildCollage(input: CollageInput): Collage {
   return {
     pieces,
     layers: [
-      { id: 'cut', elements: [`<rect x="0" y="0" width="${f(CARD_W)}" height="${f(CARD_H)}" rx="5" ry="5"/>`] },
+      { id: 'cut', elements: [`<rect x="0" y="0" width="${f(CARD_W)}" height="${f(CARD_H)}" rx="3" ry="3"/>`] },
       { id: 'engrave', elements: engrave },
       { id: 'emboss', elements: emboss },
     ],

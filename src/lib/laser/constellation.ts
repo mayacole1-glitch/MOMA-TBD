@@ -15,11 +15,11 @@ import { svgDocument } from './svgdoc';
  *  - shared stop     → a line from that star off the card edge, toward the other visitor
  * Dotted lines are made of real dots (laser software often ignores dasharray).
  */
-const MARGIN_X = 14;
-const MARGIN_TOP = 14;
-const MARGIN_BOTTOM = 18;
-const NFC: Pt = [CARD_W - 12, CARD_H - 12]; // keep clear of the NFC tag
-const NFC_CLEAR = 10;
+const MARGIN_X = 8;
+const MARGIN_TOP = 8;
+const MARGIN_BOTTOM = 10;
+const NFC: Pt = [CARD_W - 8, CARD_H - 8]; // keep clear of the NFC tag
+const NFC_CLEAR = 7;
 
 export interface StarPos {
   artworkId: string;
@@ -39,8 +39,8 @@ export function layoutStars(stops: RouteStop[], seed: string): StarPos[] {
     const t = n === 1 ? 0.5 : i / (n - 1);
     let y = top + (bottom - top) * t + (rand() - 0.5) * ((bottom - top) / n) * 0.6;
     if (i > 0) {
-      // Zig-zag sideways by 12–34 mm, bouncing off the margins.
-      const step = 12 + rand() * 22;
+      // Zig-zag sideways by 8–22 mm, bouncing off the margins.
+      const step = 8 + rand() * 14;
       const dir = rand() < 0.5 ? -1 : 1;
       x = x + dir * step;
       if (x < left || x > right) x = x - 2 * dir * step;
@@ -48,7 +48,7 @@ export function layoutStars(stops: RouteStop[], seed: string): StarPos[] {
     }
     if (Math.hypot(x - NFC[0], y - NFC[1]) < NFC_CLEAR) x = NFC[0] - NFC_CLEAR - 2;
     y = Math.min(bottom, Math.max(top, y));
-    const r = 3.4 + 2.8 * Math.max(0, Math.min(1, s.matchStrength ?? 0.6));
+    const r = 2.2 + 1.8 * Math.max(0, Math.min(1, s.matchStrength ?? 0.6));
     return { artworkId: s.artworkId, index: i, at: [x, y] as Pt, r, status: s.status };
   });
 }
@@ -59,16 +59,16 @@ function dotStar([cx, cy]: Pt, r: number): string[] {
   for (let k = 0; k < 8; k++) {
     const a = (k * Math.PI) / 4 - Math.PI / 2;
     const len = k % 2 === 0 ? r : r * 0.55;
-    const dots = k % 2 === 0 ? Math.max(4, Math.round(r / 0.7)) : Math.max(2, Math.round(r / 1.1));
+    const dots = k % 2 === 0 ? Math.max(3, Math.round(r / 0.6)) : Math.max(2, Math.round(r / 1));
     for (let d = 1; d <= dots; d++) {
       const t = d / dots;
-      out.push(`<circle cx="${f(cx + Math.cos(a) * len * t)}" cy="${f(cy + Math.sin(a) * len * t)}" r="${f(0.36 * (1 - t * 0.4))}" fill="#000" stroke="none"/>`);
+      out.push(`<circle cx="${f(cx + Math.cos(a) * len * t)}" cy="${f(cy + Math.sin(a) * len * t)}" r="${f(0.28 * (1 - t * 0.4))}" fill="#000" stroke="none"/>`);
     }
   }
   return out;
 }
 
-function dottedLine(a: Pt, b: Pt, gap = 1.5, r = 0.28): string[] {
+function dottedLine(a: Pt, b: Pt, gap = 1.1, r = 0.22): string[] {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const n = Math.max(1, Math.floor(len / gap));
   return Array.from({ length: n + 1 }, (_, i) => {
@@ -81,7 +81,7 @@ function dottedLine(a: Pt, b: Pt, gap = 1.5, r = 0.28): string[] {
 function trim(a: Pt, b: Pt, ra: number, rb: number): [Pt, Pt] {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
-  return [[a[0] + ux * (ra + 1.2), a[1] + uy * (ra + 1.2)], [b[0] - ux * (rb + 1.2), b[1] - uy * (rb + 1.2)]];
+  return [[a[0] + ux * (ra + 0.8), a[1] + uy * (ra + 0.8)], [b[0] - ux * (rb + 0.8), b[1] - uy * (rb + 0.8)]];
 }
 
 export interface Constellation {
@@ -104,7 +104,7 @@ export function buildConstellation(stops: RouteStop[], sharedStops: SharedStop[]
     if (!reached) {
       preview.push(`<path d="${pathD([p, q])}" stroke="#000" stroke-opacity="0.18" stroke-width="0.25" stroke-dasharray="0.6 1.2" fill="none"/>`);
     } else if (documented && a.status === 'completed' && b.status === 'completed') {
-      engrave.push(`<path d="${pathD([p, q])}" stroke-width="0.45"/>`);
+      engrave.push(`<path d="${pathD([p, q])}" stroke-width="0.35"/>`);
     } else {
       engrave.push(...dottedLine(p, q));
     }
@@ -135,7 +135,7 @@ export function buildConstellation(stops: RouteStop[], sharedStops: SharedStop[]
 export function constellationSvg(stops: RouteStop[], sharedStops: SharedStop[], seed: string): string {
   const c = buildConstellation(stops, sharedStops, seed);
   return svgDocument(CARD_W, CARD_H, [
-    { id: 'cut', elements: [`<rect x="0" y="0" width="${f(CARD_W)}" height="${f(CARD_H)}" rx="5" ry="5"/>`] },
+    { id: 'cut', elements: [`<rect x="0" y="0" width="${f(CARD_W)}" height="${f(CARD_H)}" rx="3" ry="3"/>`] },
     { id: 'engrave', elements: c.engrave },
   ], 'Invisible Thread — card front (constellation)');
 }
