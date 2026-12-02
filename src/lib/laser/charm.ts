@@ -1,39 +1,27 @@
+import toneJson from '../../data/charm-image-tone.json';
 import { findConnection } from '../data';
-import type { Artwork, RouteStop, SharedStop, ShapeStyle } from '../types';
+import type { Artwork, RouteStop, SharedStop } from '../types';
 import { dotStar, dottedLine, trim } from './constellation';
 import { f, pathD, pointInPoly, seededRandom, type Pt } from './geom';
 import { svgDocument } from './svgdoc';
 
 /**
- * Keychain charm: a soft-tipped SHOOTING STAR (five points, one stretched into
- * a tail) with a small keyring hole. One face is engraved with a HALFTONE
- * FLOWER generated for this visitor — big dots in the dark areas, small dots in
- * the light ones — so every star is unique and nothing is copied from an image.
+ * Keychain charm: a SHOOTING STAR (five points, one stretched into a tail,
+ * straight sides, rounded corners) with a small keyring hole. The front is
+ * engraved with the team's flower image as laser halftone dots (big dots =
+ * dark); the back carries the visitor's constellation.
  *
  * The star always fits inside the 2.5 × 3 in card footprint.
- * Claude chooses the flower (Phase 6); this file draws everything.
  */
 export const CARD_FOOTPRINT = { w: 63.5, h: 76.2 }; // mm (2.5 × 3 in)
 const MAX_W = CARD_FOOTPRINT.w - 4; // keep 2 mm clear on each side
 const MAX_H = CARD_FOOTPRINT.h - 4;
 
-export type PetalShape = 'round' | 'pointed' | 'heart' | 'frilled';
-export type Background = 'leaves' | 'rays' | 'ripples' | 'speckle';
-
 export interface CharmParams {
-  /** Flower */
-  petals: number; // 4–10 (default: completed stops)
-  petalShape: PetalShape;
-  layers: 1 | 2; // a second, smaller ring of petals
-  center: number; // 0.1–0.35, size of the dark centre
-  background: Background; // what fills the star around the flower
-  rotation: number; // degrees
-  contrast: number; // 0.6–1.2
-  flowerSize: number; // 0.9–1.5, flower radius relative to the star body (big = fills the arms)
-  /** Star */
   tilt: number; // −6–6 degrees (the tail points down-left at 0)
   tail: number; // 1.6–2.4, tail length relative to the other points
-  dotPitch: number; // mm between halftone dots (0.8–1.2)
+  dotPitch: number; // mm between halftone dots (0.6–1.0)
+  contrast: number; // 0.8–1.2
   seed: number;
 }
 
@@ -48,49 +36,70 @@ export interface Charm {
 
 // ---------------------------------------------------------------- star outline
 
-function blur(v: number[], sigma: number): number[] {
-  const n = v.length, k = Math.ceil(sigma * 3);
-  const w = Array.from({ length: 2 * k + 1 }, (_, i) => Math.exp(-((i - k) ** 2) / (2 * sigma * sigma)));
-  const ws = w.reduce((a, b) => a + b, 0);
-  return v.map((_, i) => w.reduce((acc, wi, j) => acc + wi * v[(i + j - k + n) % n], 0) / ws);
-}
+/** Corner radii (mm): only the corners are rounded; the sides stay straight. */
+const TIP_RADIUS = 1.0;
+const INNER_RADIUS = 1.5;
 
-/** How soft the star's tips and inner corners are (blur in outline samples; was 9). */
-const ROUNDING = 16;
+/** Replace each corner of a polygon with a circular arc (a fillet) of the given radius. */
+function fillet(poly: Pt[], radiusAt: (i: number) => number, steps = 14): Pt[] {
+  const out: Pt[] = [];
+  const n = poly.length;
+  for (let i = 0; i < n; i++) {
+    const p0 = poly[(i - 1 + n) % n], p1 = poly[i], p2 = poly[(i + 1) % n];
+    const v1: Pt = [p0[0] - p1[0], p0[1] - p1[1]], v2: Pt = [p2[0] - p1[0], p2[1] - p1[1]];
+    const l1 = Math.hypot(...v1), l2 = Math.hypot(...v2);
+    const u1: Pt = [v1[0] / l1, v1[1] / l1], u2: Pt = [v2[0] / l2, v2[1] / l2];
+    const angle = Math.acos(Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1])));
+    const r = radiusAt(i);
+    let d = r / Math.tan(angle / 2); // distance from the corner to where the arc starts
+    d = Math.min(d, l1 * 0.45, l2 * 0.45);
+    const rr = d * Math.tan(angle / 2);
+    const a: Pt = [p1[0] + u1[0] * d, p1[1] + u1[1] * d], b: Pt = [p1[0] + u2[0] * d, p1[1] + u2[1] * d];
+    const bis: Pt = [u1[0] + u2[0], u1[1] + u2[1]];
+    const bl = Math.hypot(...bis);
+    const c: Pt = [p1[0] + (bis[0] / bl) * (rr / Math.sin(angle / 2)), p1[1] + (bis[1] / bl) * (rr / Math.sin(angle / 2))];
+    let a0 = Math.atan2(a[1] - c[1], a[0] - c[0]), a1 = Math.atan2(b[1] - c[1], b[0] - c[0]);
+    let da = a1 - a0;
+    while (da > Math.PI) da -= 2 * Math.PI;
+    while (da < -Math.PI) da += 2 * Math.PI;
+    for (let k = 0; k <= steps; k++) out.push([c[0] + Math.cos(a0 + (da * k) / steps) * rr, c[1] + Math.sin(a0 + (da * k) / steps) * rr]);
+  }
+  // Even spacing for later distance checks.
+  const dense: Pt[] = [];
+  for (let i = 0; i < out.length; i++) {
+    const p = out[i], q = out[(i + 1) % out.length];
+    const m = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.5));
+    for (let k = 0; k < m; k++) dense.push([p[0] + ((q[0] - p[0]) * k) / m, p[1] + ((q[1] - p[1]) * k) / m]);
+  }
+  return dense;
+}
 
 /** Closed outline of the shooting star in mm, top-left at (pad, pad). */
 export function starOutline(p: CharmParams): { outline: Pt[]; width: number; height: number; body: Pt; bodyR: number } {
-  // Unit star: 5 points, the lower-left one (tail) stretched.
+  // Unit star: 5 points, the lower-left one (tail) stretched; straight sides.
   const inner = 0.47;
   const base = -Math.PI / 2 + (p.tilt * Math.PI) / 180 + 0.25; // a slight jaunty lean, like the reference
   const verts: Pt[] = [];
   for (let k = 0; k < 10; k++) {
     const a = base + (k * Math.PI) / 5;
     const isTip = k % 2 === 0;
-    const tipIndex = k / 2;
-    const len = isTip ? (tipIndex === 3 ? p.tail : 1) : inner;
+    const len = isTip ? (k / 2 === 3 ? p.tail : 1) : inner;
     verts.push([Math.cos(a) * len, Math.sin(a) * len]);
   }
-  // Densify, then soften every corner (rounded tips and inner corners).
-  const dense: Pt[] = [];
-  for (let i = 0; i < verts.length; i++) {
-    const a = verts[i], b = verts[(i + 1) % verts.length];
-    for (let t = 0; t < 80; t++) dense.push([a[0] + ((b[0] - a[0]) * t) / 80, a[1] + ((b[1] - a[1]) * t) / 80]);
-  }
-  const xs = blur(dense.map((q) => q[0]), ROUNDING), ys = blur(dense.map((q) => q[1]), ROUNDING);
-  let unit: Pt[] = xs.map((x, i) => [x, ys[i]]);
-  // Scale to the largest size that fits inside MAX_W × MAX_H.
-  const minX = Math.min(...unit.map((q) => q[0])), maxX = Math.max(...unit.map((q) => q[0]));
-  const minY = Math.min(...unit.map((q) => q[1])), maxY = Math.max(...unit.map((q) => q[1]));
+  // Scale to fit MAX_W × MAX_H, then round only the corners (in mm).
+  const minX = Math.min(...verts.map((q) => q[0])), maxX = Math.max(...verts.map((q) => q[0]));
+  const minY = Math.min(...verts.map((q) => q[1])), maxY = Math.max(...verts.map((q) => q[1]));
   const scale = Math.min(MAX_W / (maxX - minX), MAX_H / (maxY - minY));
   const pad = 2;
-  unit = unit.map(([x, y]) => [(x - minX) * scale + pad, (y - minY) * scale + pad]);
+  const mm: Pt[] = verts.map(([x, y]) => [(x - minX) * scale + pad, (y - minY) * scale + pad]);
+  const outline = fillet(mm, (i) => (i % 2 === 0 ? TIP_RADIUS : INNER_RADIUS));
+  const oMaxX = Math.max(...outline.map((q) => q[0])), oMaxY = Math.max(...outline.map((q) => q[1]));
   return {
-    outline: unit,
-    width: (maxX - minX) * scale + 2 * pad,
-    height: (maxY - minY) * scale + 2 * pad,
-    body: [-minX * scale + pad, -minY * scale + pad], // centre of the star body
-    bodyR: scale, // radius of a regular point
+    outline,
+    width: oMaxX + pad,
+    height: oMaxY + pad,
+    body: [-minX * scale + pad, -minY * scale + pad],
+    bodyR: scale,
   };
 }
 
@@ -123,83 +132,58 @@ function placeHole(outline: Pt[], body: Pt): Pt {
   return best;
 }
 
-// ---------------------------------------------------------------- halftone flower
+// ---------------------------------------------------------------- halftone image (the team's flower)
 
-const smooth = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+/** Tone map of the team's flower image (see scripts/art/charm-image.py): 0 = white, 255 = black. */
+const tone = (() => {
+  const bytes = Uint8Array.from(atob(toneJson.data), (c) => c.charCodeAt(0));
+  return { w: toneJson.w, h: toneJson.h, bytes };
+})();
 
-/** Darkness 0 (white) … 1 (black) of the generated flower at a point. */
-function flowerTone(p: CharmParams, x: number, y: number, c: Pt, F: number, rand: (i: number) => number): number {
-  const dx = x - c[0], dy = y - c[1];
-  const rho = Math.hypot(dx, dy) / F;
-  const phi = Math.atan2(dy, dx) - (p.rotation * Math.PI) / 180;
-  const n = p.petals;
+/** Image width relative to the star's point radius, and the tone used beyond its edges. */
+const IMAGE_SPAN = 1.2;
+const OUTSIDE_DARKNESS = 0.82;
 
-  const petalEdge = (ph: number, scale: number) => {
-    const u = Math.abs(Math.cos((n * ph) / 2)); // 1 at petal centre, 0 between petals
-    switch (p.petalShape) {
-      case 'round': return scale * (0.3 + 0.7 * Math.pow(u, 0.7));
-      case 'pointed': return scale * (0.28 + 0.72 * Math.pow(u, 2.4));
-      case 'heart': return scale * (0.3 + 0.7 * Math.pow(u, 0.7) - 0.14 * Math.pow(u, 14));
-      case 'frilled': return scale * (0.3 + 0.7 * Math.pow(u, 0.7) + 0.05 * Math.sin(phi * n * 4));
-    }
-  };
-
-  // Centre: a dark disc ringed with light stamen dots.
-  if (rho < p.center) {
-    const ring = Math.abs(rho / p.center - 0.72) < 0.12 && rand(0) > 0.45;
-    return ring ? 0.25 : 0.9;
-  }
-
-  // Pale petals, softly lit from the top left: each petal gets a gradual tone, a
-  // darker base near the centre, a firm outline, and shadow where petals overlap.
-  const light = (ph: number) => 0.5 - 0.5 * Math.cos(ph - (-Math.PI * 0.75)); // 0 lit … 1 shaded
-  const petal = (t: number, seamU: number, ph: number) =>
-    0.05 + 0.3 * light(ph) * smooth(0.2, 0.9, t) + 0.28 * (1 - smooth(0, 0.5, t)) + 0.75 * smooth(0.84, 0.98, t) + 0.3 * Math.pow(1 - seamU, 8);
-
-  const absPhi = Math.atan2(dy, dx);
-  if (p.layers === 2) {
-    const ph2 = phi + Math.PI / n;
-    const e2 = petalEdge(ph2, 0.6);
-    if (rho < e2) return petal(rho / e2, Math.abs(Math.cos((n * ph2) / 2)), absPhi) + 0.06;
-  }
-  const e = petalEdge(phi, 1);
-  if (rho < e) return petal(rho / e, Math.abs(Math.cos((n * phi) / 2)), absPhi);
-
-  // Dark background with smooth, low-contrast variation (no busy detail).
-  const bx = x / F, by = y / F;
-  const soft = (v: number) => 0.84 + 0.12 * v;
-  switch (p.background) {
-    case 'leaves': return soft(Math.sin(bx * 2.2 + Math.sin(by * 1.7)) * Math.cos(by * 2.4 - bx * 0.8));
-    case 'rays': return soft(Math.sin(absPhi * (n + 3)));
-    case 'ripples': return soft(Math.sin(rho * 9));
-    case 'speckle': return rand(0) > 0.92 ? 0.45 : 0.9;
-  }
+/** Darkness 0–1 at image coordinates (u, v ∈ 0..1), bilinear. */
+function darkness(u: number, v: number): number {
+  const x = Math.min(tone.w - 1.001, Math.max(0, u * (tone.w - 1)));
+  const y = Math.min(tone.h - 1.001, Math.max(0, v * (tone.h - 1)));
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  const at = (xx: number, yy: number) => tone.bytes[yy * tone.w + xx] / 255;
+  return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
 }
 
-function halftoneFlower(p: CharmParams, outline: Pt[], hole: Pt, body: Pt, bodyR: number): string[] {
-  const rand = seededRandom('flower' + p.seed);
-  const jitter: number[] = Array.from({ length: 4096 }, () => rand());
-  const c: Pt = [body[0] + bodyR * 0.05, body[1] + bodyR * 0.05];
-  const F = bodyR * 0.58 * p.flowerSize;
-  const pitch = p.dotPitch;
-  const maxR = pitch * 0.56; // neighbouring dots just touch in the darkest areas
-  const out: string[] = [];
+/**
+ * Halftone the image across the star: the image is scaled to cover the star's
+ * bounding box (centred), and re-screened as laser dots on a 45° grid.
+ * Dot area follows darkness, so neighbouring dots just touch in the darkest areas.
+ */
+function halftoneImage(p: CharmParams, outline: Pt[], hole: Pt, body: Pt, bodyR: number): string[] {
   const xs = outline.map((q) => q[0]), ys = outline.map((q) => q[1]);
-  let i = 0;
-  for (let y = Math.min(...ys); y <= Math.max(...ys); y += pitch) {
-    for (let x = Math.min(...xs); x <= Math.max(...xs); x += pitch) {
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const w = maxX - minX, h = maxY - minY;
+  // Place the image so the flower sits in the star's body with its petals reaching
+  // into the arms (the image is about IMAGE_SPAN × the star's point radius across).
+  const imgW = bodyR * IMAGE_SPAN, imgH = (imgW * tone.h) / tone.w;
+  const ox = body[0] - imgW / 2, oy = body[1] - imgH / 2;
+  const pitch = p.dotPitch, maxR = pitch * 0.6;
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, R = Math.hypot(w, h) / 2 + pitch;
+  const c45 = Math.SQRT1_2;
+  const out: string[] = [];
+  for (let a = -R; a <= R; a += pitch) {
+    for (let b = -R; b <= R; b += pitch) {
+      const x = cx + (a - b) * c45, y = cy + (a + b) * c45; // 45° screen
+      if (x < minX || x > maxX || y < minY || y > maxY) continue;
       const pt: Pt = [x, y];
-      i++;
       if (!pointInPoly(pt, outline)) continue;
       if (Math.hypot(x - hole[0], y - hole[1]) < HOLE_R + 1) continue;
-      if (distToOutline(pt, outline) < 0.9) continue; // keep the rim clean for the cut
-      let tone = flowerTone(p, x, y, c, F, () => jitter[i % jitter.length]);
-      tone = Math.min(1, Math.max(0, 0.5 + (tone - 0.5) * p.contrast));
-      const r = maxR * Math.sqrt(tone); // dot area ∝ darkness
-      if (r >= 0.1) out.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#000" stroke="none"/>`);
+      if (distToOutline(pt, outline) < 0.8) continue; // keep the rim clean for the cut
+      const u = (x - ox) / imgW, v = (y - oy) / imgH;
+      // Outside the image: the dark, grassy tone of its background.
+      let d = u < 0 || u > 1 || v < 0 || v > 1 ? OUTSIDE_DARKNESS : darkness(u, v);
+      d = Math.min(1, Math.max(0, 0.5 + (d - 0.5) * p.contrast));
+      const r = maxR * Math.sqrt(d);
+      if (r >= 0.08) out.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#000" stroke="none"/>`);
     }
   }
   return out;
@@ -210,54 +194,31 @@ export function charmSvg(p: CharmParams, caption = ''): { svg: string; outline: 
   const hole = placeHole(outline, body);
   const svg = svgDocument(width, height, [
     { id: 'cut', elements: [`<path d="${pathD(outline, true)}"/>`, `<circle cx="${f(hole[0])}" cy="${f(hole[1])}" r="${HOLE_R}"/>`] },
-    { id: 'engrave', elements: halftoneFlower(p, outline, hole, body, bodyR) },
+    { id: 'engrave', elements: halftoneImage(p, outline, hole, body, bodyR) },
   ], `Invisible Thread — shooting-star charm${caption ? ': ' + caption.replace(/[<&]/g, '') : ''}`);
   return { svg, outline };
 }
 
-// ---------------------------------------------------------------- parameters from a route (rules; Claude can override)
+// ---------------------------------------------------------------- parameters from a route
 
-const PETAL_FOR_STYLE: Record<ShapeStyle, PetalShape> = { organic: 'round', geometric: 'pointed', textile: 'frilled', figurative: 'heart' };
-const BACKGROUND_FOR_THEME: Record<string, Background> = {
-  nature: 'leaves', home: 'leaves', water: 'ripples', time: 'ripples', music: 'ripples',
-  light: 'rays', night: 'speckle', city: 'rays', geometry: 'rays', machine: 'rays', play: 'speckle', color: 'rays',
-};
-
-export function charmParamsFromRoute(stops: RouteStop[], artworks: Map<string, Artwork>, opts: { wish?: string | null; seed: string; themes?: string[] }): CharmParams {
+export function charmParamsFromRoute(stops: RouteStop[], _artworks: Map<string, Artwork>, opts: { wish?: string | null; seed: string; themes?: string[] }): CharmParams {
   const done = stops.filter((s) => s.status === 'completed');
-  const works = done.map((s) => artworks.get(s.artworkId)).filter((a): a is Artwork => !!a);
-  const count = new Map<ShapeStyle, number>();
-  works.forEach((a) => count.set(a.shapeStyle, (count.get(a.shapeStyle) ?? 0) + 1));
-  const dominant = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'organic';
-  const themeCount = new Map<string, number>();
-  works.forEach((a) => a.tags.themes.forEach((t) => themeCount.set(t, (themeCount.get(t) ?? 0) + 1)));
-  const themes = [...(opts.themes ?? []), ...[...themeCount.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t)];
-  const background = themes.map((t) => BACKGROUND_FOR_THEME[t]).find(Boolean) ?? 'leaves';
   const avgMatch = done.length ? done.reduce((s, x) => s + (x.matchStrength ?? 0.6), 0) / done.length : 0.6;
   const wish = (opts.wish ?? '').toLowerCase();
   const wishHash = [...wish].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const seed = [...opts.seed].reduce((h, ch) => (h * 33 + ch.charCodeAt(0)) >>> 0, 5381) % 100000;
   return {
-    petals: Math.max(4, Math.min(10, done.length || 6)),
-    petalShape: PETAL_FOR_STYLE[dominant],
-    layers: done.length >= 7 ? 2 : 1,
-    center: 0.16 + 0.1 * (1 - avgMatch),
-    background,
-    rotation: wishHash % 360,
-    contrast: 0.9 + 0.3 * avgMatch,
-    flowerSize: 1,
     tilt: wish ? (wishHash % 13) - 6 : 0,
     tail: 2,
     dotPitch: 0.7,
+    contrast: 0.95 + 0.15 * avgMatch,
     seed,
   };
 }
 
-const PETAL_WORD: Record<PetalShape, string> = { round: 'round', pointed: 'pointed', heart: 'heart-shaped', frilled: 'frilled' };
-
-export function charmCaption(p: CharmParams, _artworks: Map<string, Artwork>, stops: RouteStop[], wish?: string | null): string {
+export function charmCaption(_p: CharmParams, _artworks: Map<string, Artwork>, stops: RouteStop[], wish?: string | null): string {
   const done = stops.filter((s) => s.status === 'completed').length;
-  return `A shooting star carrying a flower with ${p.petals} ${PETAL_WORD[p.petalShape]} petals, one for each of the ${done} works you stood in front of.` +
+  return `A shooting star for the ${done} works you stood in front of: the flower on the front, your constellation on the back.` +
     (wish ? ` Your wish for “${wish}” sets its tilt.` : '');
 }
 
@@ -267,9 +228,6 @@ export function buildCharm(stops: RouteStop[], artworks: Map<string, Artwork>, o
   const { svg, outline } = charmSvg(params, caption);
   return { params, caption, svg, outline };
 }
-
-export const PETAL_SHAPES: PetalShape[] = ['round', 'pointed', 'heart', 'frilled'];
-export const BACKGROUNDS: Background[] = ['leaves', 'rays', 'ripples', 'speckle'];
 
 // ---------------------------------------------------------------- back: the constellation
 

@@ -2,44 +2,29 @@ import { callClaudeJson, cleanText } from '../claude';
 import { factsFor } from '../data';
 import { THEME_OPTIONS } from '../route/questions';
 import type { Artwork, Session } from '../types';
-import { BACKGROUNDS, charmParamsFromRoute, charmCaption, PETAL_SHAPES, type CharmParams } from './charm';
+import { charmParamsFromRoute, charmCaption, type CharmParams } from './charm';
 import { MOTIFS, motifFor, type Motif } from './motifs';
 
 /**
- * Claude designs the charm's halftone flower (engraved on a shooting-star
- * keychain) and picks the card-back collage motifs, and writes the caption.
- * Code validates/clamps everything and draws the SVG. Any failure falls back
- * to the rule-based design.
+ * At the blind-box reveal, Claude writes the keychain caption, picks the
+ * card-back collage motif for each completed work, and sets the star's small
+ * tilt. (The star's front is the team's flower image, the same for everyone.)
+ * Code validates everything and draws the SVG; any failure falls back to rules.
  */
-const SYSTEM = `You design the engraving on a small shooting-star keychain for a museum visitor, as the final reveal of their personal route through The Museum of Modern Art. A laser cuts the star and engraves a HALFTONE FLOWER on its face (dots: big in dark areas, small in light ones). The star shape is fixed; you design the flower, so it feels like THEIR route.
+const SYSTEM = `A museum visitor has finished their personal route through The Museum of Modern Art and is opening a blind box. Inside is a metal shooting-star keychain: the front is engraved with a halftone flower (the same for every visitor), the back with the visitor's own constellation of the works they visited. They also get a card whose back is a collage engraving, one piece per work.
 
-Flower parameters:
-- petals 4–10 (a natural choice is one per completed work, but follow the route's character)
-- petalShape: round (soft, organic works), pointed (sharp, structured works), heart (figures, people, warmth), frilled (woven, layered, playful)
-- layers: 1 or 2 (a second inner ring for rich, dense routes)
-- center 0.1–0.35: size of the dark centre (bigger = more inward, quieter)
-- background: leaves (nature, home), rays (light, city, structure), ripples (water, time, sound), speckle (night, play)
-- rotation 0–359, contrast 0.7–1.2 (bolder for strong matches or bold answers), flowerSize 0.8–1.2
-- tilt −6 to 6 degrees: a small lean of the whole star, e.g. from their wish word
-
-Also choose, for EVERY completed work, the engraving motif for the card-back collage that best echoes how that work was made or the visual language of its artist/movement. Use your knowledge of the artist and period, but pick only from:
+1. motifs: for EVERY completed work, choose the collage engraving motif that best echoes how that work was made or the visual language of its artist/movement. Use your knowledge of the artist and period, but pick only from:
 ${Object.entries(MOTIFS).map(([k, v]) => `  - ${k}: ${v}`).join('\n')}
 
-caption: 1–2 sentences, at most 40 words, second person, warm, no exclamation marks. Say what the flower is like and why, naming one or two of their works. Phrase connections as interpretation ("we see", "could feel like"). Only state facts given below; never invent history or artist intent; never mention gender.`;
+2. tilt: −6 to 6 degrees, a small lean of the star that suits their answers (e.g. their wish word).
+
+3. caption: 1–2 sentences, at most 40 words, second person, warm, no exclamation marks. Tie the shooting star and its constellation to their route, naming one or two of their works. Phrase connections as interpretation ("we see", "could feel like"). Only state facts given below; never invent history or artist intent; never mention gender.`;
 
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['petals', 'petalShape', 'layers', 'center', 'background', 'rotation', 'contrast', 'flowerSize', 'tilt', 'motifs', 'caption'],
+  required: ['tilt', 'motifs', 'caption'],
   properties: {
-    petals: { type: 'integer' },
-    petalShape: { type: 'string', enum: PETAL_SHAPES },
-    layers: { type: 'integer', enum: [1, 2] },
-    center: { type: 'number' },
-    background: { type: 'string', enum: BACKGROUNDS },
-    rotation: { type: 'number' },
-    contrast: { type: 'number' },
-    flowerSize: { type: 'number' },
     tilt: { type: 'number' },
     motifs: {
       type: 'array',
@@ -54,10 +39,11 @@ const SCHEMA = {
   },
 } as const;
 
-type ClaudeCharm = Pick<CharmParams, 'petals' | 'petalShape' | 'layers' | 'center' | 'background' | 'rotation' | 'contrast' | 'flowerSize' | 'tilt'> & {
+interface ClaudeCharm {
+  tilt: number;
   motifs: { artworkId: string; motif: Motif }[];
   caption: string;
-};
+}
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 
@@ -80,9 +66,9 @@ function rulesMotifs(stops: Session['route'] & object, artworks: Map<string, Art
 }
 
 export const charmKey = (s: Session) =>
-  (s.route ?? []).map((r) => `${r.artworkId}:${r.status}`).join('|') + `|${s.sharedStops.length}`;
+  (s.route ?? []).map((r) => `${r.artworkId}:${r.status}`).join('|') + `|${s.sharedStops.length}|v3`;
 
-function request(session: Session, artworks: Map<string, Artwork>, baseline: CharmParams): string {
+function request(session: Session, artworks: Map<string, Artwork>): string {
   const stops = session.route ?? [];
   const done = stops.filter((s) => s.status === 'completed');
   const lines = done.map((s) => {
@@ -104,7 +90,7 @@ function request(session: Session, artworks: Map<string, Artwork>, baseline: Cha
     `COMPLETED WORKS (${done.length})`,
     ...lines,
     '',
-    `A rule-based design would be: ${baseline.petals} ${baseline.petalShape} petals, ${baseline.layers} layer(s), ${baseline.background} background. You may choose differently.`,
+    '',
   ].join('\n');
 }
 
@@ -118,7 +104,7 @@ export async function designCharm(session: Session, artworks: Map<string, Artwor
   try {
     const r = await callClaudeJson<ClaudeCharm>({
       system: SYSTEM,
-      content: [{ type: 'text', text: request(session, artworks, baseline) }],
+      content: [{ type: 'text', text: request(session, artworks) }],
       schema: SCHEMA,
       maxTokens: 900,
       timeoutMs: 15000,
@@ -126,18 +112,7 @@ export async function designCharm(session: Session, artworks: Map<string, Artwor
     if (!r.caption?.trim()) throw new Error('empty caption');
     const motifs = rulesMotifs(stops, artworks);
     for (const m of r.motifs ?? []) if (completedIds.has(m.artworkId) && m.motif in MOTIFS) motifs[m.artworkId] = m.motif;
-    const params: CharmParams = {
-      ...baseline,
-      petals: Math.round(clamp(r.petals, 4, 10)),
-      petalShape: PETAL_SHAPES.includes(r.petalShape) ? r.petalShape : baseline.petalShape,
-      layers: r.layers === 2 ? 2 : 1,
-      center: clamp(r.center, 0.1, 0.35),
-      background: BACKGROUNDS.includes(r.background) ? r.background : baseline.background,
-      rotation: ((Math.round(r.rotation) % 360) + 360) % 360,
-      contrast: clamp(r.contrast, 0.7, 1.2),
-      flowerSize: clamp(r.flowerSize, 0.8, 1.2),
-      tilt: clamp(r.tilt, -6, 6),
-    };
+    const params: CharmParams = { ...baseline, tilt: clamp(r.tilt, -6, 6) };
     return { params, caption: cleanText(r.caption), source: 'claude', basedOn, motifs };
   } catch (e) {
     return {
