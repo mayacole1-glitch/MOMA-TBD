@@ -1,11 +1,14 @@
+import { useMemo } from 'react';
 import { REVEAL_THRESHOLD } from '../lib/config';
+import { laserFilesFor, previewSvg } from '../lib/laser';
 import { href } from '../lib/router';
 import { completedCount, useActiveSession } from '../lib/session';
 import { NoCard } from './NoCard';
 
 export function Reveal() {
   const session = useActiveSession();
-  if (!session) return <NoCard />;
+  const files = useMemo(() => (session ? laserFilesFor(session) : null), [session]);
+  if (!session || !files) return <NoCard />;
   const done = completedCount(session);
   if (done < REVEAL_THRESHOLD) {
     return (
@@ -23,7 +26,8 @@ export function Reveal() {
     <>
       <span className="eyebrow">Blind box</span>
       <h2>Your shape is ready.</h2>
-      <p className="muted">Box-opening animation and shape generation arrive in Phase 6.</p>
+      <div style={{ width: 220, margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: previewSvg(files.charm.svg) }} />
+      <p>{files.charm.caption}</p>
       <a className="btn btn--primary" href={href('/export')}>Go to export</a>
     </>
   );

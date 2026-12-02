@@ -9,12 +9,12 @@ MoMA × Anthropic Creative Sprint prototype. Visitors tap an NFC aluminum card, 
 | Phase | What | State |
 |---|---|---|
 | 1 | Skeleton, hash routing, session in localStorage, Pages deploy, Worker proxy | ✅ |
-| 2 | Tuning In calibration | next |
-| 3 | Route generation (Claude) | |
+| 2 | Tuning In calibration | placeholder form (designed UI coming) |
+| 3 | Route generation (Claude) | ✅ engine + fallback; live Claude needs the Worker |
 | 4 | Constellation and stations | |
 | 5 | Shared stops | |
-| 6 | Blind box and shape generation | |
-| 7 | Laser export | |
+| 6 | Blind box and shape generation | charm generator ✅, animation to do |
+| 7 | Laser export | collage + charm SVG ✅ |
 | 8 | Demo polish | |
 
 ## Run locally
@@ -65,6 +65,33 @@ For local Worker development, copy `worker/.dev.vars.example` to `worker/.dev.va
 
 The Worker accepts `POST /v1/messages` only from `ALLOWED_ORIGINS`, pins the model (`claude-sonnet-5-5`), caps `max_tokens` and body size, forwards only `system`, `messages`, `max_tokens` and `output_config`, and enables the API's server-side refusal fallback. `GET /health` returns `{ ok: true }`.
 
+## MoMA data
+
+```bash
+cp .env.example .env.local      # then set MOMA_API_TOKEN (never commit it)
+npm run moma:fetch              # on-view works → data/moma/*.json (~1 min, cached in .cache/)
+npm run moma:pool               # route pool → src/data/pool.json (what the app ships)
+```
+
+- `fetch` finds every work the MoMA API flags as on view (~1,600) and downloads full records, including exhibition history. The token is read from the environment only.
+- `pool` picks a diverse set of ~88 works (one per artist, a cap per classification, max 8 famous) and adds descriptive tags and a shape style.
+- **Curate in `data/curated.json`:** works listed there are always in the pool and override everything (floor, gallery, fact card, tags, colors, shape style). Re-run `npm run moma:pool` after editing.
+- **Floors:** the API's gallery records are out of date, so each work has a `floorSource`: `verified` (yours), `moma-last-known`, or `estimated` (from MoMA's chronological layout: floor 5 ≈ 1880s–1940s, 4 ≈ 1940s–70s, 2 ≈ 1970s–now). Verify floors for anything used in the demo.
+- **Documented connections** (solid lines) come from `src/data/connections.json` (human-reviewed) or from two works sharing a MoMA exhibition. Nothing generated.
+- **Images are not licensed** for publication (MoMA terms), so the app doesn't display them. Metadata is CC0; we credit MoMA and note it's been modified.
+
+## Route engine (`src/lib/route/`)
+
+answers → profile (themes, style, color, wish word, drawings) → score all pool works → top 30 candidates → Claude picks 5–12, writes reasons (validated: real ids, floor order, ≤1 famous, no repeated artist) → on any failure, timeout (8 s) or demo mode, a deterministic diverse route.
+
+The five questions live in `src/lib/route/questions.ts` (currently placeholders). Each declares which `signals` it feeds, so new questions need no engine changes. `src/lib/route/samples.ts` has three test visitors.
+
+## Laser files (`src/lib/laser/`)
+
+- **Card back collage** (`collage.ts`): one torn-paper fragment per visited stop, textured by kind of work (halftone = photograph, brush = painting, crosshatch = drawing/print, contours = sculpture, plan = architecture, grid = design, weave = textile, scanlines = film/video). Skipped stops are empty outlines; shared stops draw a line to the card edge. No clipPaths.
+- **Charm** (`charm.ts`): a single closed polar outline. One ray per stop: sharp (geometric), scalloped (organic), braided (textile), rounded (figurative); length = match strength; skipped = notch; keyring tab + hole at the top. ~10 numeric/categorical params, ready for Claude to choose later.
+- SVGs are in mm with layers: `cut` red hairline, `engrave` black, `emboss` blue. Confirm the color convention with the laser operator.
+
 ## Code map
 
 ```
@@ -73,10 +100,12 @@ src/
   lib/session.ts      SessionStore interface + localStorage implementation (swap for Supabase later)
   lib/types.ts        Artwork, Connection, Session, RouteStop, ...
   lib/config.ts       demo flag, Worker URL, timeouts, reveal threshold
-  lib/stubRoute.ts    Phase 1 stand-in for route generation
+  lib/route/          route engine (questions, profile, scoring, Claude, fallback)
+  lib/laser/          collage + charm SVG generators
+  lib/claude.ts       Worker client (8 s timeout, structured JSON)
   components/AluminumCard.tsx  brushed-aluminum SVG card in mm (101.6 × 127)
   screens/            one file per route
-  data/artworks.json  8 placeholder works (replace with the curated 25–40)
+  data/pool.json      route pool built from MoMA data (generated; don't hand-edit)
   data/connections.json  human-reviewed documented connections
   styles/tokens.css   palette, type, spacing
 worker/               Cloudflare Worker proxy
@@ -84,4 +113,4 @@ worker/               Cloudflare Worker proxy
 
 ## Data rules
 
-Claude may only use facts from each artwork's `factCard` and from `connections.json`. It never invents artist intent, dates or history; personal connections are labeled as interpretation.
+Claude may only use facts from MoMA's metadata and description, each artwork's `factCard`, and documented connections. It never invents artist intent, dates or history; personal connections are labeled as interpretation.
