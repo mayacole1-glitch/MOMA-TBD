@@ -63,7 +63,7 @@ The Anthropic API key lives only in Cloudflare as a secret. It is never in this 
 
 The Worker only answers requests from `https://mayacole1-glitch.github.io` (and localhost), fixes the model (`claude-sonnet-5-5`), caps `max_tokens` and body size, forwards only `system`, `messages`, `max_tokens` and `output_config`, and enables the API's server-side refusal fallback. Set a monthly spend limit in the Anthropic Console as a backstop.
 
-CLI alternative: `cd worker && npx wrangler deploy && npx wrangler secret put ANTHROPIC_API_KEY`.
+**Git-connected setup (what we use):** the Cloudflare Worker `invisible-thread` is connected to this repo. `wrangler.jsonc` at the root makes it serve the proxy at `/v1/*` and `/health` and the built site for everything else, so every push to `main` redeploys both. The `ANTHROPIC_API_KEY` secret is set once in the dashboard and survives redeploys.
 
 ## MoMA data
 
