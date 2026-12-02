@@ -14,7 +14,7 @@ Rules:
 - At most one work marked famous. Prefer a diverse range of artists, eras, and kinds of work (painting, photography, design, sculpture…).
 - Order the route so it can be walked: highest floor first, then downward. Within a floor, any order.
 - Where you can, place works with a DOCUMENTED LINK next to each other.
-- personalReason (1–2 sentences, second person) links the work to what this visitor said or drew. It is interpretation: phrase it as a reading ("this could feel like…", "we see…"), never as fact.
+- personalReason (1–2 sentences, second person) links the work to what this visitor said, drew, or expressed. If they sent a photo of their face or pose, refer only to the mood or gesture ("your stretched-out pose"), never to their appearance, age, gender, ethnicity, or identity. It is interpretation: phrase it as a reading ("this could feel like…", "we see…"), never as fact.
 - personalLink (1 sentence) connects each work to the previous stop as interpretation. Empty string for the first stop.
 - FACTS: you may only state facts given in a candidate's facts. Never invent artist intent, biography, dates, techniques, history, or what a work depicts beyond its title and description. If unsure, talk about the visitor's answer instead.
 - Warm, curious, concise. No exclamation marks. No art-jargon.
@@ -68,9 +68,16 @@ export function buildRouteRequest(answers: CalibrationAnswers, profile: Profile,
   }
   blocks.push({ type: 'text', text: lines.join('\n') });
   for (const img of profile.images) {
-    const b = imageBlock(img);
-    if (b) blocks.push(b);
+    const b = imageBlock(img.dataUrl);
+    if (!b) continue;
+    const q = QUESTIONS.find((x) => x.id === img.questionId);
+    const what = answers[img.questionId]?.mode ? `their ${answers[img.questionId].mode}` : 'their drawing or tracing';
+    blocks.push({ type: 'text', text: `Image for “${q?.title ?? img.questionId}”: ${what}.` }, b);
   }
+  const sound = Object.values(answers).find((a) => a.sound)?.sound;
+  if (sound) blocks.push({ type: 'text', text: `Their mood as a sound (analyzed on the phone): ${sound.duration.toFixed(1)} s, loudness ${sound.loudness.toFixed(2)}, pitch ${sound.pitch}, variation ${sound.variation.toFixed(2)}.` });
+  if (profile.open) blocks.push({ type: 'text', text: 'They said they are open to anything: be adventurous and include at least two surprising picks.' });
+  if (profile.focus.length) blocks.push({ type: 'text', text: `They chose to follow these themes: ${profile.focus.join(', ')}. Most stops should connect to them.` });
 
   const cand = candidates.map(({ artwork: a, match }) =>
     `- id=${a.id} | floor=${a.floor ?? '?'}${a.famous ? ' | famous' : ''} | style=${a.shapeStyle} | themes=${a.tags.themes.join(',') || '-'} | match=${match}\n  facts: ${factsFor(a).slice(0, 420)}`,

@@ -74,8 +74,19 @@ export interface Answer {
   skipped?: boolean;
   text?: string; // free text, or the label of a chosen option
   choice?: string; // option id, if the question has options
-  color?: { hex: string; name: string };
-  image?: string; // PNG data URL (drawing / tracing), sent to Claude as vision input
+  color?: { hex: string; name: string; brightness?: number }; // brightness 0..1
+  image?: string; // data URL: drawing, tracing, face or pose photo (sent to Claude as vision input)
+  mode?: 'pose' | 'face' | 'sound' | 'figure'; // for "Express yourself"
+  sound?: SoundFeatures; // analyzed on the phone; the recording itself is never uploaded
+  themes?: string[]; // theme ids chosen in "Pick a theme"
+  rotation?: number; // degrees the abstract image was rotated to (Find something unexpected)
+}
+
+export interface SoundFeatures {
+  duration: number; // seconds
+  loudness: number; // 0..1 (RMS, normalized)
+  pitch: 'low' | 'mid' | 'high' | 'noisy';
+  variation: number; // 0..1, how much the loudness changes (steady hum vs. bursts)
 }
 
 export type CalibrationAnswers = Record<string, Answer>;

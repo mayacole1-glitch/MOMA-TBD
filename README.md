@@ -9,7 +9,7 @@ MoMA × Anthropic Creative Sprint prototype. Visitors tap an NFC aluminum card, 
 | Phase | What | State |
 |---|---|---|
 | 1 | Skeleton, hash routing, session in localStorage, Pages deploy, Worker proxy | ✅ |
-| 2 | Tuning In calibration | placeholder form (designed UI coming) |
+| 2 | Tuning In calibration | final questions in; placeholder form (designed UI coming) |
 | 3 | Route generation (Claude) | ✅ engine + fallback; live Claude needs the Worker |
 | 4 | Constellation and stations | |
 | 5 | Shared stops | |
@@ -84,12 +84,14 @@ npm run moma:pool               # route pool → src/data/pool.json (what the ap
 
 answers → profile (themes, style, color, wish word, drawings) → score all pool works → top 30 candidates → Claude picks 5–12, writes reasons (validated: real ids, floor order, ≤1 famous, no repeated artist) → on any failure, timeout (8 s) or demo mode, a deterministic diverse route.
 
-The five questions live in `src/lib/route/questions.ts` (currently placeholders). Each declares which `signals` it feeds, so new questions need no engine changes. `src/lib/route/samples.ts` has three test visitors.
+The six Tuning In questions live in `src/lib/route/questions.ts` (final wording). Each declares which `signals` it feeds, so wording changes need no engine changes. "Pick a theme" gives chosen themes a strong pull; "Open to anything" makes picks more surprising.
+
+**Privacy:** sounds are analyzed on the phone (loudness, pitch, steadiness); the recording is never uploaded. Face and pose photos are shrunk, sent once to Claude for the route, and not stored. Claude is told to describe only the mood or gesture, never the person's appearance or identity. Show visitors a one-line notice before the camera step. `src/lib/route/samples.ts` has three test visitors.
 
 ## Laser files (`src/lib/laser/`)
 
 - **Card back collage** (`collage.ts`): one torn-paper fragment per visited stop, textured by kind of work (halftone = photograph, brush = painting, crosshatch = drawing/print, contours = sculpture, plan = architecture, grid = design, weave = textile, scanlines = film/video). Skipped stops are empty outlines; shared stops draw a line to the card edge. No clipPaths.
-- **Charm** (`charm.ts`): a single closed polar outline. One ray per stop: sharp (geometric), scalloped (organic), braided (textile), rounded (figurative); length = match strength; skipped = notch; keyring tab + hole at the top. ~10 numeric/categorical params, ready for Claude to choose later.
+- **Charm** (`charm.ts`): a simple soft-edged flower, one closed outline smoothed so there are no sharp corners. One rounded petal per stop (slim/round/twin-curved/wide by the work's style); petal length = match strength; skipped stop = gap; keyring tab + hole at the top; engraved dots in the centre, one per stop. Parameters are plain numbers/categories, ready for Claude to choose later.
 - SVGs are in mm with layers: `cut` red hairline, `engrave` black, `emboss` blue. Confirm the color convention with the laser operator.
 
 ## Code map

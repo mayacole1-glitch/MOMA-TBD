@@ -46,7 +46,7 @@ export function scoreAll(pool: Artwork[], p: Profile, seed: string): Scored[] {
     }
     if (a.curated) score += 0.5; // verified floor + fact card
     if (a.description || a.factCard) score += 0.3; // more to say at the station
-    score += jitter(seed, a.id) * 0.8;
+    score += jitter(seed, a.id) * (p.open ? 3 : 0.8); // open visitors get more surprises
     return { artwork: a, score, match: 0, why };
   });
   const max = Math.max(...scored.map((s) => s.score), 1);

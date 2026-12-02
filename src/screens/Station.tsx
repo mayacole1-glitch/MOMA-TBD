@@ -1,4 +1,4 @@
-import { getArtwork } from '../lib/data';
+import { floorLabel, getArtwork } from '../lib/data';
 import { href, navigate } from '../lib/router';
 import { updateActive, useActiveSession } from '../lib/session';
 import type { StopStatus } from '../lib/types';
@@ -32,7 +32,7 @@ export function Station({ stationId }: { stationId: string }) {
 
   return (
     <>
-      <span className="eyebrow">Station · Floor {art.floor}</span>
+      <span className="eyebrow">Station · {floorLabel(art)}</span>
       <h2>{art.title}</h2>
       <p className="muted">
         {art.artist}, {art.date}. {art.medium}.
@@ -49,7 +49,7 @@ export function Station({ stationId }: { stationId: string }) {
         </p>
       )}
       <p className="muted" style={{ fontSize: 'var(--fs-xs)' }}>
-        Floor {art.floor ?? '?'} ({art.floorSource}). Data: MoMA collection. <a href={art.momaUrl} target="_blank" rel="noreferrer">moma.org</a>
+        Data: MoMA collection (modified). <a href={art.momaUrl} target="_blank" rel="noreferrer">moma.org</a>
       </p>
       <div className="spacer" />
       {!stop ? (

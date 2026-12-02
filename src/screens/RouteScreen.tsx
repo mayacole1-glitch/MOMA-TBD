@@ -1,6 +1,6 @@
 import { AluminumCard, CARD_W, CARD_H, type PreviewStar } from '../components/AluminumCard';
 import { REVEAL_THRESHOLD } from '../lib/config';
-import { getArtwork, getConnectionById } from '../lib/data';
+import { floorLabel, getArtwork, getConnectionById } from '../lib/data';
 import { href } from '../lib/router';
 import { completedCount, useActiveSession } from '../lib/session';
 import { NoCard } from './NoCard';
@@ -47,7 +47,7 @@ export function RouteScreen() {
                 <strong>{art?.title ?? stop.artworkId}</strong>
               </a>{' '}
               <span className="muted">
-                — {art?.artist}, floor {art?.floor} · {stop.status}
+                — {art?.artist} · {art ? floorLabel(art) : ''} · {stop.status}
               </span>
               {conn && <div style={{ fontSize: 'var(--fs-sm)' }}>━ {conn.text}</div>}
               {!conn && stop.personalLink && <div className="muted" style={{ fontSize: 'var(--fs-sm)' }}>┅ {stop.personalLink}</div>}
