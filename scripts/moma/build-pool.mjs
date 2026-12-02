@@ -22,6 +22,27 @@ const { meta, artworks: all } = await read('data/moma/artworks.json');
 const { exhibitions } = await read('data/moma/exhibitions.json');
 const curated = await read('data/curated.json');
 
+// Artist nationality / gender / birth year from MoMA's open dataset (CC0),
+// used only to keep routes diverse. Download: see README (npm run moma:artists).
+let openArtists = new Map();
+try {
+  const list = JSON.parse(await fs.readFile(path.join(ROOT, '.cache/moma-open/Artists.json'), 'utf8'));
+  openArtists = new Map(list.map((a) => [a.ConstituentID, a]));
+} catch {
+  console.warn('No .cache/moma-open/Artists.json; artist diversity fields will be empty (run npm run moma:artists).');
+}
+// Only clear, self-described categories; anything else is left unknown.
+const GENDERS = new Set(['female', 'male', 'non-binary', 'gender non-conforming']);
+function enrichArtist(p) {
+  const o = openArtists.get(p.id);
+  return {
+    ...p,
+    nationality: o?.Nationality || null,
+    gender: o && GENDERS.has((o.Gender ?? '').toLowerCase()) ? o.Gender.toLowerCase() : null,
+    born: o?.BeginDate || null,
+  };
+}
+
 // "Famous" proxy: works shown in many exhibitions. Routes allow at most one.
 const FAMOUS_EXHIBITIONS = 15;
 
@@ -103,7 +124,7 @@ function toPoolArtwork(a, cur = {}) {
     objectID: a.objectID,
     title: a.title,
     artist: a.artists.map((p) => p.name).join(', ') || 'Unknown',
-    artists: a.artists,
+    artists: a.artists.map(enrichArtist),
     date: a.date,
     dateBegin: a.dateBegin,
     medium: a.medium,
@@ -154,7 +175,9 @@ const candidates = all
 let famousCount = pool.filter((p) => p.famous).length;
 const MAX_FAMOUS_IN_POOL = 8;
 const cap = curated.maxPerClassification ?? 14;
+const ALL = curated.poolSize === 'all';
 for (const { a } of candidates) {
+  if (ALL) { pool.push(toPoolArtwork(a)); continue; }
   if (pool.length >= (curated.poolSize ?? 80)) break;
   if (a.artists.some((p) => usedArtists.has(p.id))) continue;
   if ((perClass.get(a.classification) ?? 0) >= cap) continue;
@@ -167,7 +190,7 @@ for (const { a } of candidates) {
 }
 
 // Add a few famous anchors (at most one will be used per route).
-for (const a of [...all].sort((x, y) => y.exhibitionCount - x.exhibitionCount)) {
+if (!ALL) for (const a of [...all].sort((x, y) => y.exhibitionCount - x.exhibitionCount)) {
   if (famousCount >= MAX_FAMOUS_IN_POOL) break;
   if (exclude.has(a.objectID) || pool.some((p) => p.objectID === a.objectID)) continue;
   if (!ROUTE_CLASSES.has(a.classification) || a.artists.some((p) => usedArtists.has(p.id))) continue;
@@ -184,10 +207,12 @@ const out = {
   artworks: pool,
   exhibitions: exOut,
 };
-await fs.writeFile(path.join(ROOT, 'src/data/pool.json'), JSON.stringify(out, null, 1));
+await fs.writeFile(path.join(ROOT, 'src/data/pool.json'), JSON.stringify(out));
 
 const count = (f) => Object.entries(pool.reduce((m, p) => ((m[f(p)] = (m[f(p)] ?? 0) + 1), m), {}));
+famousCount = pool.filter((p) => p.famous).length;
 console.log(`Pool: ${pool.length} works (${pool.filter((p) => p.curated).length} curated, ${famousCount} famous), ${exOut.length} exhibitions`);
+console.log('  artists by gender:', count((p) => p.artists[0]?.gender ?? 'unknown').map(([k, v]) => `${k} ${v}`).join(', '));
 console.log('  by class:', count((p) => p.classification).map(([k, v]) => `${k} ${v}`).join(', '));
 console.log('  by floor:', count((p) => `${p.floor}/${p.floorSource}`).map(([k, v]) => `${k} ${v}`).join(', '));
 console.log('  by shape:', count((p) => p.shapeStyle).map(([k, v]) => `${k} ${v}`).join(', '));

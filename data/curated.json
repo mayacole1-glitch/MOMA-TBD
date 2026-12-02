@@ -1,7 +1,8 @@
 {
-  "_readme": "Team-edited. Works listed here are always in the route pool and override anything derived from the MoMA API. Set floorVerified: true once you've checked the work's floor/gallery in person or with MoMA. factCard: 2–3 verified sentences written by us. Claude may only state facts from MoMA metadata, factCard and connections.json.",
-  "poolSize": 80,
+  "_readme": "Team-edited. Works listed here are always in the route pool and override anything derived from the MoMA API. Set floorVerified: true once you've checked the work's floor/gallery in person or with MoMA. factCard: 2\u20133 verified sentences written by us. Claude may only state facts from MoMA metadata, factCard and connections.json.",
+  "poolSize": "all",
   "maxPerClassification": 14,
   "works": [],
-  "exclude": []
+  "exclude": [],
+  "_poolSize": "'all' = every route-suitable on-view work; or a number for a smaller, diverse sample"
 }

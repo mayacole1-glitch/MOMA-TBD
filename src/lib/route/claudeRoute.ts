@@ -12,7 +12,7 @@ export const ROUTE_SYSTEM = `You design a personal route ("constellation") throu
 
 Rules:
 - Choose ${MIN_STOPS}–${MAX_STOPS} works (aim for 7) only from the CANDIDATES list, by id.
-- At most one work marked famous. Prefer a diverse range of artists, eras, and kinds of work (painting, photography, design, sculpture…).
+- At most one work marked famous. Prefer a diverse range of artists (aim for a balance of genders and nationalities), eras, and kinds of work (painting, photography, design, sculpture…). Never mention an artist's gender in the text.
 - Order the route so it can be walked: highest floor first, then downward. Within a floor, any order.
 - Where you can, place works with a DOCUMENTED LINK next to each other.
 - Never say two works were exhibited, shown, or installed together unless that exact pair appears in DOCUMENTED LINKS.
@@ -55,13 +55,32 @@ export const CANDIDATE_COUNT = 30;
 /** Route building is a one-time moment with a loading screen, so it gets longer than other calls. */
 export const ROUTE_TIMEOUT_MS = 15000;
 
-/** Top matches plus a few wild cards, so Claude can surprise without scanning the whole pool. */
+/**
+ * Top matches plus a few wild cards, so Claude can surprise without scanning the
+ * whole pool. The list is balanced so no gender or nationality dominates it and
+ * every artist appears once.
+ */
 export function pickCandidates(scored: Scored[]): Scored[] {
-  const top = scored.slice(0, CANDIDATE_COUNT - 6);
-  const rest = scored.slice(CANDIDATE_COUNT - 6);
+  const out: Scored[] = [];
+  const artists = new Set<number>();
+  const perGender = new Map<string, number>();
+  const perNation = new Map<string, number>();
+  const main = CANDIDATE_COUNT - 6;
+  for (const s of scored) {
+    if (out.length >= main) break;
+    const a = s.artwork, g = a.artists[0]?.gender, nat = a.artists[0]?.nationality;
+    if (a.artists.some((p) => artists.has(p.id))) continue;
+    if (g && (perGender.get(g) ?? 0) >= Math.ceil(main * 0.55)) continue;
+    if (nat && (perNation.get(nat) ?? 0) >= Math.ceil(main * 0.35)) continue;
+    out.push(s);
+    a.artists.forEach((p) => artists.add(p.id));
+    if (g) perGender.set(g, (perGender.get(g) ?? 0) + 1);
+    if (nat) perNation.set(nat, (perNation.get(nat) ?? 0) + 1);
+  }
+  // Wild cards: spread through the rest of the ranking.
+  const rest = scored.filter((s) => !out.includes(s) && !s.artwork.artists.some((p) => artists.has(p.id)));
   const step = Math.max(1, Math.floor(rest.length / 6));
-  const wild = rest.filter((_, i) => i % step === 0).slice(0, 6);
-  return [...top, ...wild];
+  return [...out, ...rest.filter((_, i) => i % step === 0).slice(0, 6)];
 }
 
 export function buildRouteRequest(answers: CalibrationAnswers, profile: Profile, candidates: Scored[]): ContentBlock[] {
@@ -86,7 +105,7 @@ export function buildRouteRequest(answers: CalibrationAnswers, profile: Profile,
   if (profile.focus.length) blocks.push({ type: 'text', text: `They chose to follow these themes: ${profile.focus.join(', ')}. Most stops should connect to them.` });
 
   const cand = candidates.map(({ artwork: a, match }) =>
-    `- id=${a.id} | floor=${a.floor ?? '?'}${a.famous ? ' | famous' : ''} | style=${a.shapeStyle} | themes=${a.tags.themes.join(',') || '-'} | match=${match}\n  facts: ${factsFor(a).slice(0, 420)}`,
+    `- id=${a.id} | floor=${a.floor ?? '?'}${a.famous ? ' | famous' : ''} | style=${a.shapeStyle} | themes=${a.tags.themes.join(',') || '-'} | artist=${a.artists[0]?.nationality ?? '?'}, ${a.artists[0]?.gender ?? '?'} | match=${match}\n  facts: ${factsFor(a).slice(0, 420)}`,
   );
   const links: string[] = [];
   for (let i = 0; i < candidates.length; i++)

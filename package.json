@@ -7,7 +7,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "moma:fetch": "NODE_USE_ENV_PROXY=1 node scripts/moma/fetch.mjs",
-    "moma:pool": "node scripts/moma/build-pool.mjs"
+    "moma:pool": "node scripts/moma/build-pool.mjs",
+    "moma:artists": "mkdir -p .cache/moma-open && curl -sSL -o .cache/moma-open/Artists.json https://media.githubusercontent.com/media/MuseumofModernArt/collection/main/Artists.json"
   },
   "dependencies": {
     "react": "^19.3.1",

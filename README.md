@@ -73,8 +73,10 @@ npm run moma:fetch              # on-view works → data/moma/*.json (~1 min, ca
 npm run moma:pool               # route pool → src/data/pool.json (what the app ships)
 ```
 
-- `fetch` finds every work the MoMA API flags as on view (~1,600) and downloads full records, including exhibition history. The token is read from the environment only.
-- `pool` picks a diverse set of ~88 works (one per artist, a cap per classification, max 8 famous) and adds descriptive tags and a shape style.
+- `fetch` sweeps the MoMA API with ~25 searches (it has no "list everything on view" call) and keeps every work flagged on view: ~1,670, close to complete (extra searches now find almost nothing new). It downloads full records, including exhibition history. The token is read from the environment only.
+- `npm run moma:artists` downloads MoMA's open-data `Artists.json` (CC0) for artist nationality, gender and birth year; these are used only to keep routes varied and are never shown.
+- `pool` includes every route-suitable on-view work (~1,485: paintings, photographs, sculpture, design, architecture, drawings, prints, film/video) with descriptive tags and a shape style (`"poolSize": "all"` in `data/curated.json`; set a number for a smaller sample).
+- Routes: Claude sees the top 30 candidates, balanced so no gender or nationality dominates, and is asked to keep the route varied; the fallback enforces at most ~60% one gender and at most 3 works from one nationality.
 - **Curate in `data/curated.json`:** works listed there are always in the pool and override everything (floor, gallery, fact card, tags, colors, shape style). Re-run `npm run moma:pool` after editing.
 - **Floors:** the API's gallery records are out of date, so each work has a `floorSource`: `verified` (yours), `moma-last-known`, or `estimated` (from MoMA's chronological layout: floor 5 ≈ 1880s–1940s, 4 ≈ 1940s–70s, 2 ≈ 1970s–now). Verify floors for anything used in the demo.
 - **Documented connections** (solid lines) come from `src/data/connections.json` (human-reviewed) or from two works sharing a MoMA exhibition. Nothing generated.

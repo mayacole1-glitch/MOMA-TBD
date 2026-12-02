@@ -7,6 +7,9 @@ export interface ArtistRef {
   name: string;
   bio: string; // e.g. "American, 1930–2025" (from MoMA)
   role: string;
+  nationality?: string | null; // MoMA open dataset
+  gender?: string | null; // MoMA open dataset; used only to keep routes diverse
+  born?: number | null;
 }
 
 /** A work in the route pool (src/data/pool.json, built by scripts/moma/build-pool.mjs). */

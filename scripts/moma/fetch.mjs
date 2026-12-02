@@ -144,15 +144,24 @@ async function main() {
   const q = (params) => `${API}/objects?${new URLSearchParams({ token, ...params })}`;
 
   console.log('1. Finding on-view works…');
-  const searches = ['on view', 'floor', 'Gallery'];
+  // The API has no "list everything on view" call, so we sweep with several
+  // searches and keep works flagged onView. 'on view' alone finds ~95%; the
+  // rest add the long tail (diminishing returns after these).
+  const searches = [
+    ['location', 'on view'], ['location', 'floor'], ['location', 'Gallery'], ['location', 'MoMA'],
+    ...['Untitled', 'Composition', 'Portrait', 'Woman', 'Chair', 'Study', 'Head', 'House', 'New York',
+      'Self-Portrait', 'Figure', 'Lamp', 'Poster', 'Vase', 'Table', 'Landscape', 'City', 'Night', 'Project', 'Girl', 'Man']
+      .map((w) => ['title', w]),
+  ];
   const ids = new Set();
-  for (const s of searches) {
-    const data = await cached(`search-location-${s.replace(/\W+/g, '_')}.json`, () =>
-      getJson(q({ searchtype: 'location', search: s })),
-    );
+  for (const [type, s] of searches) {
+    const data = await cached(`search2-${type}-${s.replace(/\W+/g, '_')}.json`, async () => {
+      const all = await getJson(q({ searchtype: type, search: s }));
+      return { objects: (all.objects ?? []).filter((o) => o.onView === 1) }; // cache only what we use
+    });
     const on = (data.objects ?? []).filter((o) => o.onView === 1);
     on.forEach((o) => ids.add(o.objectID));
-    console.log(`   "${s}": ${data.objects?.length ?? 0} results, ${on.length} on view`);
+    console.log(`   ${type} "${s}": ${on.length} on view (running total ${ids.size})`);
   }
   console.log(`   ${ids.size} unique on-view works`);
 

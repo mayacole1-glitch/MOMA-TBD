@@ -10,19 +10,28 @@ export const MAX_STOPS = 12;
 
 /**
  * Pick a diverse set from the scored pool: at most one famous work, one work per
- * artist, no more than two of any classification, and a spread across floors.
+ * artist, no more than two of any classification, no more than ~60% of stops by
+ * artists of one gender, and no more than three from one nationality.
  */
 export function selectDiverse(scored: Scored[], n = DEFAULT_STOPS): Scored[] {
   const picked: Scored[] = [];
   const artists = new Set<number>();
   const perClass = new Map<string, number>();
+  const perGender = new Map<string, number>();
+  const perNation = new Map<string, number>();
+  const maxGender = Math.ceil(n * 0.6);
   let famous = 0;
   for (const s of scored) {
     if (picked.length >= n) break;
     const a = s.artwork;
+    const g = a.artists[0]?.gender, nat = a.artists[0]?.nationality;
     if (a.famous && famous >= 1) continue;
     if (a.artists.some((p) => artists.has(p.id))) continue;
     if ((perClass.get(a.classification) ?? 0) >= 2) continue;
+    if (g && (perGender.get(g) ?? 0) >= maxGender) continue;
+    if (nat && (perNation.get(nat) ?? 0) >= 3) continue;
+    if (g) perGender.set(g, (perGender.get(g) ?? 0) + 1);
+    if (nat) perNation.set(nat, (perNation.get(nat) ?? 0) + 1);
     picked.push(s);
     a.artists.forEach((p) => artists.add(p.id));
     perClass.set(a.classification, (perClass.get(a.classification) ?? 0) + 1);
