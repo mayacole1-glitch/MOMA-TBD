@@ -17,8 +17,9 @@ import { STAR_OUTLINE } from './chromeStarShape';
 // ---- geometry: inflate the outline using its distance-to-edge field ----
 function starGeometry(): BufferGeometry {
   const P = STAR_OUTLINE, n = P.length;
-  const N = 340, L = 1.04, step = (2 * L) / N; // grid over [-L, L]²
-  const THICK = 0.22, R = 0.44; // half-thickness, and how far in from the edge it keeps swelling
+  const N = 400, L = 1.04, step = (2 * L) / N; // grid over [-L, L]²
+  const THICK = 0.2, R = 0.3; // dome height, and how far in from the edge it keeps swelling
+  const LIP_W = 0.05, LIP_H = 0.07; // the rounded lip at the rim 
 
   /** Signed distance to the outline (inside > 0) and the nearest point on it. */
   const nearest = (x: number, y: number) => {
@@ -43,25 +44,33 @@ function starGeometry(): BufferGeometry {
     px[k] = r.d > 0 ? x : r.bx;
     py[k] = r.d > 0 ? y : r.by;
   }
-  // Soften the ridges of the distance field so the surface flows like liquid (two small blurs).
-  const blur = (src: Float32Array) => {
-    const out = new Float32Array(src.length);
+  // Blur the distance field (separable box blur, 3 passes ≈ gaussian) so the body swells like a
+  // soft pillow with no creases down the arms.
+  const blur1 = (src: Float32Array, r: number) => {
+    const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
-      let s = 0, c = 0;
-      for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) {
-        const ii = i + a, jj = j + b;
-        if (ii < 0 || jj < 0 || ii >= W || jj >= W) continue;
-        s += src[jj * W + ii]; c++;
-      }
-      out[j * W + i] = s / c;
+      let sum = 0, c = 0;
+      for (let a = Math.max(0, i - r); a <= Math.min(W - 1, i + r); a++) { sum += src[j * W + a]; c++; }
+      tmp[j * W + i] = sum / c;
+    }
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+      let sum = 0, c = 0;
+      for (let b = Math.max(0, j - r); b <= Math.min(W - 1, j + r); b++) { sum += tmp[b * W + i]; c++; }
+      out[j * W + i] = sum / c;
     }
     return out;
   };
-  const soft = blur(dist);
+  const soft = blur1(blur1(blur1(dist, 8), 8), 8);
   const height = (k: number) => {
-    if (dist[k] <= 0) return 0;
-    const t = Math.min(1, Math.max(0, Math.min(dist[k], soft[k] + 0.012)) / R);
-    return THICK * Math.pow(1 - (1 - t) * (1 - t), 0.72); // round at the rim, still curving at the middle
+    const d = dist[k];
+    if (d <= 0) return 0;
+    // 1. a rounded lip around the edge (the side of the star)
+    const e = Math.min(1, d / LIP_W);
+    const lip = LIP_H * Math.sin((e * Math.PI) / 2); // gentle start, so the rim stays even edge-on
+    // 2. the soft dome rising inside the lip
+    const t = Math.min(1, Math.max(0, soft[k] - 0.02) / R);
+    const dome = THICK * Math.sin((t * Math.PI) / 2) ** 1.15;
+    return lip + dome;
   };
 
   const pos: number[] = [], idx: number[] = [];
@@ -93,17 +102,20 @@ function studio(): { scene: Scene; dispose: () => void } {
     const geo = new BoxGeometry(...size), mat = new MeshBasicMaterial({ color: new Color(color).multiplyScalar(power), toneMapped: false });
     const m = new Mesh(geo, mat); m.position.set(...at); m.lookAt(0, 0, 0); scene.add(m); made.push(geo, mat);
   };
-  const roomGeo = new BoxGeometry(40, 40, 40), roomMat = new MeshBasicMaterial({ color: 0x34374f, side: BackSide });
+  const roomGeo = new BoxGeometry(40, 40, 40), roomMat = new MeshBasicMaterial({ color: 0x25262e, side: BackSide });
   scene.add(new Mesh(roomGeo, roomMat)); made.push(roomGeo, roomMat);
-  panel(0xffffff, 4.5, [14, 7, 0.4], [1.5, 3, 12]);    // big softbox in front: the silver body
-  panel(0xffffff, 4.5, [14, 7, 0.4], [-1.5, 3, -12]);        // and one behind, for the back of the star
-  panel(0xffffff, 16, [9, 0.6, 3], [0, 9, 5]);          // overhead strip: bright ridge highlights
-  panel(0xffffff, 12, [0.5, 12, 0.5], [-9, 0, 5]);      // tall strip, left
-  panel(0xffffff, 10, [0.5, 12, 0.5], [9, 2, -5]);      // tall strip, back right
-  panel(0x4d5bff, 16, [0.8, 10, 0.8], [8, -1, 6]);      // blue strip, right
-  panel(0x8f6dff, 14, [10, 0.7, 0.7], [0, -8, 5]);      // violet strip, below
-  panel(0x4d5bff, 12, [8, 0.6, 0.6], [-4, -6, -7]);     // blue strip, behind
-  panel(0x000000, 1, [2.2, 9, 0.4], [-7, -2, 10]);       // dark flag: a black band for contrast
+  // A dim room with a few soft white sources (broad silver patches on satin chrome) and thin
+  // blue/violet strips (the narrow coloured streaks along the folds).
+  panel(0xffffff, 2.6, [9, 6, 0.4], [4, 6, 10]);         // key softbox, front upper right
+  panel(0xffffff, 2.6, [9, 6, 0.4], [-4, 6, -10]);       // the same behind, for the back of the star
+  panel(0xffffff, 6, [8, 1.2, 1.2], [0, 10, 3]);         // overhead
+  panel(0xffffff, 5, [0.8, 9, 0.8], [-10, 2, 4]);        // left strip
+  panel(0xffffff, 5, [0.8, 9, 0.8], [10, 2, -4]);        // right strip, slightly behind
+  panel(0x8d96ff, 3, [0.45, 9, 0.45], [9, -2, 6]);      // thin blue, right
+  panel(0x8d96ff, 3, [0.45, 9, 0.45], [-9, -2, -6]);    // thin blue, back left
+  panel(0xa79aff, 2.5, [8, 0.45, 0.45], [-3, -8, 5]);     // thin violet, below
+  panel(0xa79aff, 2.5, [8, 0.45, 0.45], [3, -8, -5]);     // thin violet, below behind
+  panel(0x8d96ff, 2, [0.4, 7, 0.4], [-7, 4, 8]);        // thin blue, upper left
   return { scene, dispose: () => made.forEach((x) => x.dispose()) };
 }
 
@@ -122,25 +134,25 @@ export default function ChromeStar3D({ onReady, onFail }: { onReady: () => void;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.1;
     el.appendChild(renderer.domElement);
 
     const scene = new Scene();
     const pmrem = new PMREMGenerator(renderer);
     const room = studio();
-    const env = pmrem.fromScene(room.scene, 0.015).texture;
+    const env = pmrem.fromScene(room.scene, 0.04).texture;
     scene.environment = env;
 
     const camera = new PerspectiveCamera(28, 1, 0.1, 50);
     camera.position.set(0, 0, 6.4);
 
     // Small hot lights add the white glints that slide along the edges.
-    const hot = new PointLight(0xffffff, 60, 14); hot.position.set(0.5, 2.2, 3);
-    const hot2 = new PointLight(0xcfd4ff, 40, 14); hot2.position.set(-2, -1.5, 3);
+    const hot = new PointLight(0xffffff, 45, 14); hot.position.set(0.5, 2.2, 3);
+    const hot2 = new PointLight(0xdfe2ff, 30, 14); hot2.position.set(-2, -1.5, 3);
     scene.add(hot, hot2);
 
     const geometry = starGeometry();
-    const chrome = new MeshStandardMaterial({ color: 0xdfe1ee, metalness: 1, roughness: 0.07 });
+    const chrome = new MeshStandardMaterial({ color: 0xc4c6d2, metalness: 1, roughness: 0.17 });
     const star = new Mesh(geometry, chrome);
     star.scale.setScalar(1.3);
     const pivot = new Group();
