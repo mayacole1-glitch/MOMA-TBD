@@ -49,6 +49,9 @@ export function App() {
     default: screen = <NotFound />;
   }
 
+  // The start screen is a full-bleed splash, without the top bar.
+  if (route.name === 'home') return <Home />;
+
   // key forces the enter animation on each screen change
   return <Layout><div key={route.path} className="screen-enter"><Suspense fallback={<p className="muted">Loading…</p>}>{screen}</Suspense></div></Layout>;
 }
