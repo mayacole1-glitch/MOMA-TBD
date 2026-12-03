@@ -15,7 +15,7 @@ export function Layout({ children, canGoBack = true }: { children: ReactNode; ca
             <Icon name="chevron-left" />
           </button>
         )}
-        <a className="topbar__brand" href={href(session ? '/route' : '/')}>
+        <a className="topbar__brand" href={href('/')}>
           Invisible Thread
         </a>
         <span className="topbar__meta">

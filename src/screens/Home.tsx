@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Sky } from '../components/Sky';
 import { href } from '../lib/router';
-import { useActiveSession, resumePath } from '../lib/session';
+import { resetCard, useActiveSession, resumePath } from '../lib/session';
 
 // The real 3D star (three.js) loads after the screen is up; the PNG shows until then.
 const ChromeStar3D = lazy(() => import('../components/ChromeStar3D'));
@@ -20,14 +20,30 @@ const GLINTS: [number, number, number, number][] = [
 
 export function Home() {
   const session = useActiveSession();
-  const to = session ? href(resumePath(session)) : href('/card/demo-' + Math.random().toString(36).slice(2, 7));
+  // After a reset the same card starts over (so an NFC card keeps its id); with no card yet, a demo card is made.
+  const [lastCard, setLastCard] = useState<string | null>(null);
+  const [fresh] = useState(() => 'demo-' + Math.random().toString(36).slice(2, 7));
+  const to = session ? href(resumePath(session)) : href('/card/' + (lastCard ?? fresh));
+  const reset = () => {
+    if (!session) return;
+    if (!window.confirm('Start over? This clears your answers, route and stars on this device.')) return;
+    setLastCard(session.cardId);
+    resetCard(session.cardId);
+  };
   const star = `${import.meta.env.BASE_URL}art/chrome-star.webp`;
   const [mode, setMode] = useState<'png' | 'loading' | '3d'>('png');
   useEffect(() => { const t = setTimeout(() => setMode((m) => (m === 'png' ? 'loading' : m)), 300); return () => clearTimeout(t); }, []);
   const onReady = useCallback(() => setMode('3d'), []);
   const onFail = useCallback(() => setMode('png'), []);
   return (
-    <a className="splash" href={to} aria-label={session ? `Invisible Thread. Tap to continue with card ${session.cardId}` : 'Invisible Thread. Tap to begin'}>
+    <div className="splash">
+      {/* The whole screen is the "begin" link; the reset button sits above it. */}
+      <a className="splash__tap" href={to} aria-label={session ? `Invisible Thread. Tap to continue with card ${session.cardId}` : 'Invisible Thread. Tap to begin'} />
+      {session && (
+        <button type="button" className="it-icon-btn splash__reset" onClick={reset} aria-label="Start over: clear my answers and route" title="Start over">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="currentColor"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z" /></svg>
+        </button>
+      )}
       <Sky />
       <div className="splash__emblem">
         <div className="splash__halo" />
@@ -54,6 +70,6 @@ export function Home() {
       </div>
       <h1 className="splash__title it-chrome-text">Invisible<br />Thread</h1>
       <span className="splash__cta">{session ? `tap to continue · card ${session.cardId}` : 'tap to begin'}</span>
-    </a>
+    </div>
   );
 }

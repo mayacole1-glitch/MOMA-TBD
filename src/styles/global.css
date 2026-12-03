@@ -354,3 +354,7 @@ pre.json { background: var(--it-surface-2); }
 .splash { background: radial-gradient(90% 55% at 50% -8%, var(--it-bg-glow) 0%, var(--it-bg-mid) 58%, var(--it-bg) 100%) var(--it-bg); }
 .splash__cta { font-family: var(--font-label); font-size: 11px; color: var(--it-text-48); letter-spacing: .04em; }
 .splash__title { letter-spacing: .02em; }
+
+/* Start screen: full-screen tap target, with the small "start over" button above it */
+.splash__tap { position: absolute; inset: 0; z-index: 2; }
+.splash__reset { position: absolute; z-index: 3; top: max(16px, env(safe-area-inset-top)); right: 16px; }
