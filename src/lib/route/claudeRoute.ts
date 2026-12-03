@@ -13,12 +13,12 @@ export const ROUTE_SYSTEM = `You design a personal route ("constellation") throu
 Rules:
 - Choose ${MIN_STOPS}–${MAX_STOPS} works (aim for 7) only from the CANDIDATES list, by id.
 - At most one work marked famous. Prefer a diverse range of artists (aim for a balance of genders and nationalities), eras, and kinds of work (painting, photography, design, sculpture…). Never mention an artist's gender in the text.
-- Order the route so it can be walked: highest floor first, then downward. Within a floor, any order.
+- All candidates are on one floor or two neighbouring floors; the app puts your picks in walking order (floor, then gallery), so write each personalLink assuming that order: highest floor first, then by gallery.
 - Where you can, place works with a DOCUMENTED LINK next to each other.
 - Never say two works were exhibited, shown, or installed together unless that exact pair appears in DOCUMENTED LINKS.
 - personalReason (one sentence, at most 25 words, second person) links the work to what this visitor said, drew, or expressed. If they sent a photo of their face or pose, refer only to the mood or gesture ("your stretched-out pose"), never to their appearance, age, gender, ethnicity, or identity. It is interpretation: phrase it as a reading ("this could feel like…", "we see…"), never as fact.
 - personalLink (at most 15 words) connects each work to the previous stop as interpretation. Empty string for the first stop.
-- Never mention floors, galleries, rooms, or where works are in the building; locations are unverified.
+- Never mention floors, galleries, rooms, or where works are in the building; the app shows locations itself.
 - FACTS: you may only state facts given in a candidate's facts. Never invent artist intent, biography, dates, techniques, history, or what a work depicts beyond its title and description. If unsure, talk about the visitor's answer instead.
 - Warm, curious, concise. No exclamation marks. No art-jargon.
 - intro: one sentence (at most 25 words) introducing the thread you found in their answers.`;
@@ -111,7 +111,7 @@ export function buildRouteRequest(answers: CalibrationAnswers, profile: Profile,
   if (profile.focus.length) blocks.push({ type: 'text', text: `They chose to follow these themes: ${profile.focus.join(', ')}. Most stops should connect to them.` });
 
   const cand = candidates.map(({ artwork: a, match }) =>
-    `- id=${a.id} | floor=${a.floor ?? '?'}${a.famous ? ' | famous' : ''} | style=${a.shapeStyle} | themes=${a.tags.themes.join(',') || '-'} | artist=${a.artists[0]?.nationality ?? '?'}, ${a.artists[0]?.gender ?? '?'} | match=${match}\n  facts: ${factsFor(a).slice(0, 420)}`,
+    `- id=${a.id} | floor=${a.floor ?? '?'}${a.gallery ? ` gallery=${a.gallery}` : ''}${a.famous ? ' | famous' : ''} | style=${a.shapeStyle} | themes=${a.tags.themes.join(',') || '-'} | artist=${a.artists[0]?.nationality ?? '?'}, ${a.artists[0]?.gender ?? '?'} | match=${match}\n  facts: ${factsFor(a).slice(0, 420)}`,
   );
   const links: string[] = [];
   for (let i = 0; i < candidates.length; i++)

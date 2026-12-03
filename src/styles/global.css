@@ -180,10 +180,26 @@ pre.json {
 }
 .card-preview svg { display: block; width: 100%; height: auto; }
 
+/* ---- Star lit: the transition between two artworks ---- */
+.lit-card { max-width: min(68vw, 300px); margin-left: auto; margin-right: auto; }
+.lit-card svg { overflow: visible; }
+.lit-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lit-draw 0.7s ease-out 0.15s forwards; }
+.lit-glow { opacity: 0; transform-box: fill-box; transform-origin: center; animation: lit-flash 1.4s ease-out 0.7s forwards; }
+.lit-ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: lit-ring 2.4s ease-out 0.75s 2; }
+.lit-fade { opacity: 0; animation: lit-up 0.5s var(--ease-out) forwards; }
+@keyframes lit-draw { to { stroke-dashoffset: 0; } }
+@keyframes lit-flash { 0% { opacity: 0; transform: scale(0.2); } 25% { opacity: 0.85; transform: scale(1.15); } 100% { opacity: 0.28; transform: scale(0.75); } }
+@keyframes lit-ring { 0% { opacity: 0.9; transform: scale(0.6); } 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes lit-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  .lit-fade { animation: none !important; opacity: 1; }
+  .lit-line { animation: none !important; stroke-dashoffset: 0; }
+  .lit-ring { display: none; }
+  .lit-glow { animation: none !important; opacity: 0.28; transform: scale(0.75); }
 }

@@ -91,6 +91,11 @@ export function toStops(works: Artwork[], reasons: Map<string, string>, links: M
   });
 }
 
+function floorsText(works: Artwork[]) {
+  const floors = [...new Set(works.map((w) => w.floor).filter((f) => f != null))];
+  return floors.length === 1 ? ` on floor ${floors[0]}` : floors.length === 2 ? ` on floors ${floors[0]} and ${floors[1]}` : '';
+}
+
 export function fallbackRoute(scored: Scored[], p: Profile, n = DEFAULT_STOPS): { stops: RouteStop[]; intro: string } {
   const picked = selectDiverse(scored, n);
   const works = walkingOrder(picked.map((s) => s.artwork));
@@ -99,6 +104,6 @@ export function fallbackRoute(scored: Scored[], p: Profile, n = DEFAULT_STOPS): 
   const match = new Map(picked.map((s) => [s.artwork.id, s.match]));
   return {
     stops: toStops(works, reasons, new Map(), match),
-    intro: `${works.length} works, from floor ${works[0]?.floor ?? '?'} down. Solid lines are documented links; dotted lines are our reading of your answers.`,
+    intro: `${works.length} works${floorsText(works)}, in gallery order. Solid lines are documented links; dotted lines are our reading of your answers.`,
   };
 }

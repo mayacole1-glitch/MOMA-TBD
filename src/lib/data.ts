@@ -6,7 +6,27 @@ import type { Artwork, Connection, Exhibition } from './types';
  * Route pool: on-view works from the MoMA API (CC0 metadata, normalized and
  * filtered by us) plus team-curated overrides. Built by scripts/moma/build-pool.mjs.
  */
-export const artworks = pool.artworks as Artwork[];
+type CompactArtwork = Omit<Artwork, 'id' | 'momaUrl' | 'department' | 'artist' | 'curated' | 'famous' | 'factCard' | 'description' | 'tags' | 'artists'> &
+  Partial<Pick<Artwork, 'artist' | 'curated' | 'famous' | 'factCard' | 'description'>> & {
+    tags: Omit<Artwork['tags'], 'colors'> & { colors?: string[] };
+    artists: (Omit<Artwork['artists'][number], 'role' | 'bio'> & { bio?: string })[];
+  };
+/** The pool ships in a compact form (see build-pool.mjs); restore the full shape once on load. */
+export const artworks: Artwork[] = (pool.artworks as unknown as CompactArtwork[]).map((c) => ({
+  ...c,
+  id: `moma-${c.objectID}`,
+  momaUrl: `https://www.moma.org/collection/works/${c.objectID}`,
+  department: '',
+  artist: c.artist ?? (c.artists.map((x) => x.name).join(', ') || 'Unknown'),
+  artists: c.artists.map((x) => ({ role: 'Artist', bio: '', ...x })),
+  curated: !!c.curated,
+  famous: !!c.famous,
+  factCard: c.factCard ?? null,
+  description: c.description ?? '',
+  image: c.image ? (c.image.startsWith('http') ? c.image : `https://www.moma.org/media/${c.image}`) : null,
+  acquired: c.acquired ?? null,
+  tags: { ...c.tags, colors: c.tags.colors ?? [] },
+}));
 export const exhibitions = pool.exhibitions as Exhibition[];
 export const poolMeta = pool.meta;
 

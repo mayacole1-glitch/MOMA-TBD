@@ -248,9 +248,28 @@ if (curated.onlyVerifiedLocations) {
 const usedEx = new Set(pool.flatMap((p) => p.exhibitionIds));
 const exOut = exhibitions.filter((e) => usedEx.has(e.id)).map(({ id, title, dates, objectCount }) => ({ id, title, dates, objectCount }));
 
+// Compact form for the app (it loads on every phone): drop fields the app never reads or
+// can rebuild (id, momaUrl, the moma.org image prefix), and empty/false values.
+// src/lib/data.ts restores them on load.
+const IMG_PREFIX = 'https://www.moma.org/media/';
+const compact = (p) => {
+  const o = { ...p };
+  delete o.id; delete o.momaUrl; delete o.department;
+  if (!o.curated) delete o.curated;
+  if (!o.famous) delete o.famous;
+  if (o.factCard == null) delete o.factCard;
+  if (!o.description || o.description.length < 60) delete o.description;
+  if (o.image?.startsWith(IMG_PREFIX)) o.image = o.image.slice(IMG_PREFIX.length);
+  if (!o.image) delete o.image;
+  if (!o.acquired) delete o.acquired;
+  if (o.artist === o.artists.map((x) => x.name).join(', ')) delete o.artist;
+  o.artists = o.artists.map(({ role, ...x }) => Object.fromEntries(Object.entries(x).filter(([, v]) => v != null && v !== '')));
+  if (!o.tags.colors.length) delete o.tags.colors;
+  return o;
+};
 const out = {
   meta: { ...meta, builtAt: new Date().toISOString(), poolSize: pool.length },
-  artworks: pool,
+  artworks: pool.map(compact),
   exhibitions: exOut,
 };
 await fs.writeFile(path.join(ROOT, 'src/data/pool.json'), JSON.stringify(out));

@@ -1,15 +1,18 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Layout } from './components/Layout';
 import { useRoute } from './lib/router';
-import { Admin } from './screens/Admin';
 import { Calibrate } from './screens/Calibrate';
 import { Card } from './screens/Card';
-import { Export } from './screens/Export';
 import { Home } from './screens/Home';
 import { NotFound } from './screens/NotFound';
-import { Reveal } from './screens/Reveal';
 import { RouteScreen } from './screens/RouteScreen';
+import { StarLit } from './screens/StarLit';
 import { Station } from './screens/Station';
+
+// Laser/keychain screens (and their image data) load only when opened.
+const Admin = lazy(() => import('./screens/Admin').then((m) => ({ default: m.Admin })));
+const Export = lazy(() => import('./screens/Export').then((m) => ({ default: m.Export })));
+const Reveal = lazy(() => import('./screens/Reveal').then((m) => ({ default: m.Reveal })));
 
 const TITLES: Record<string, string> = {
   home: 'Invisible Thread',
@@ -17,6 +20,7 @@ const TITLES: Record<string, string> = {
   calibrate: 'Tuning In',
   route: 'Your constellation',
   station: 'Station',
+  lit: 'Next stop',
   reveal: 'Blind box',
   export: 'Export',
   admin: 'Admin',
@@ -38,6 +42,7 @@ export function App() {
     case 'calibrate': screen = <Calibrate />; break;
     case 'route': screen = <RouteScreen />; break;
     case 'station': screen = <Station stationId={route.params.stationId} />; break;
+    case 'lit': screen = <StarLit stationId={route.params.stationId} />; break;
     case 'reveal': screen = <Reveal />; break;
     case 'export': screen = <Export />; break;
     case 'admin': screen = <Admin />; break;
@@ -45,5 +50,5 @@ export function App() {
   }
 
   // key forces the enter animation on each screen change
-  return <Layout><div key={route.path} className="screen-enter">{screen}</div></Layout>;
+  return <Layout><div key={route.path} className="screen-enter"><Suspense fallback={<p className="muted">Loading…</p>}>{screen}</Suspense></div></Layout>;
 }

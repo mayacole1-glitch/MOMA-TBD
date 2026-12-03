@@ -3,6 +3,7 @@ import { ClaudeUnavailable, cleanText } from '../claude';
 import { isDemo } from '../config';
 import type { CalibrationAnswers, RouteStop } from '../types';
 import { claudeRoute, pickCandidates } from './claudeRoute';
+import { bestFloors, onFloors } from './compact';
 import { fallbackRoute, toStops } from './fallback';
 import { buildProfile, type Profile } from './profile';
 import { scoreAll } from './score';
@@ -21,7 +22,9 @@ export interface RouteResult {
  */
 export async function generateRoute(answers: CalibrationAnswers, seed: string): Promise<RouteResult> {
   const profile = buildProfile(answers);
-  const scored = scoreAll(artworks, profile, seed);
+  // Easy to walk: choose one floor (or two neighbouring floors) first, then pick works there.
+  const all = scoreAll(artworks, profile, seed);
+  const scored = onFloors(all, bestFloors(all));
   const candidates = pickCandidates(scored);
 
   try {

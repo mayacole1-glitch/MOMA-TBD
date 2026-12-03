@@ -2,19 +2,20 @@ import type { Artwork } from '../types';
 
 /**
  * Walking order: top floor down (MoMA visitors typically start high and descend),
- * then by gallery number, then chronologically. Unknown floors go last.
+ * then by gallery number (neighbouring numbers are neighbouring rooms; named spaces
+ * like the Sculpture Garden come after the numbered galleries), then chronologically.
+ * Unknown floors go last.
  */
 export function walkingOrder(works: Artwork[]): Artwork[] {
   return [...works].sort((a, b) =>
     (b.floor ?? -1) - (a.floor ?? -1) ||
-    (a.gallery ?? '').localeCompare(b.gallery ?? '', undefined, { numeric: true }) ||
+    (a.gallery ?? '\uffff').localeCompare(b.gallery ?? '\uffff', undefined, { numeric: true }) || // no gallery: end of the floor
     (a.dateBegin ?? 9999) - (b.dateBegin ?? 9999),
   );
 }
 
+/** True if the works are already in walking order (floor, then gallery). */
 export function isWalkingOrder(works: Artwork[]): boolean {
-  for (let i = 1; i < works.length; i++) {
-    if ((works[i].floor ?? -1) > (works[i - 1].floor ?? -1)) return false;
-  }
-  return true;
+  const sorted = walkingOrder(works);
+  return works.every((w, i) => w.id === sorted[i].id);
 }

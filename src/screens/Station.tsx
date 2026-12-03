@@ -53,7 +53,7 @@ export function Station({ stationId }: { stationId: string }) {
         if (status === 'completed') st.completedAt = Date.now();
       }
     });
-    navigate('/route');
+    navigate(`/lit/${stationId}`); // light the star, then show the way to the next stop
   };
 
   const story = needsStory ? undefined : stop?.story;

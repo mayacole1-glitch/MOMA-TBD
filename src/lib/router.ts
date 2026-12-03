@@ -11,6 +11,7 @@ export type RouteName =
   | 'calibrate'
   | 'route'
   | 'station'
+  | 'lit'
   | 'reveal'
   | 'export'
   | 'admin'
@@ -29,6 +30,7 @@ const PATTERNS: Array<[RouteName, RegExp, string[]]> = [
   ['calibrate', /^\/calibrate\/?$/, []],
   ['route', /^\/route\/?$/, []],
   ['station', /^\/station\/([^/]+)\/?$/, ['stationId']],
+  ['lit', /^\/lit\/([^/]+)\/?$/, ['stationId']],
   ['reveal', /^\/reveal\/?$/, []],
   ['export', /^\/export\/?$/, []],
   ['admin', /^\/admin\/?$/, []],

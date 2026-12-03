@@ -83,11 +83,19 @@ npm run moma:pool               # route pool → src/data/pool.json (what the ap
 - **Documented connections** (solid lines) come from `src/data/connections.json` (human-reviewed) or from two works sharing a MoMA exhibition. Nothing generated.
 - **Images:** station screens show each work's image straight from moma.org (the dataset's link; about 1,150 of the works have one). "Find something unexpected" uses Kandinsky's *Panel for Edwin R. Campbell No. 2* (1914, public domain), bundled at `public/art/unexpected-kandinsky.jpg`; its title is hidden until the visitor answers. Metadata is CC0; we credit MoMA and note it's been modified.
 
+## Load time
+
+The first visit downloads about 230 KB (compressed): the app, React, and the artwork pool as separate, cacheable files. The pool ships in a compact form (`build-pool.mjs` drops fields the app can rebuild) and is parsed as JSON. The keychain/laser screens (reveal, export, admin) load only when opened, and web fonts no longer block the first paint.
+
 ## Route engine (`src/lib/route/`)
 
 answers → profile (themes, style, color, wish word, drawings) → score all pool works → top 30 candidates → Claude picks 5–12, writes reasons (validated: real ids, floor order, ≤1 famous, no repeated artist) → on any failure, timeout (8 s) or demo mode, a deterministic diverse route.
 
 The six Tuning In questions live in `src/lib/route/questions.ts` (final wording). Every question must be answered except "Express yourself" (a selfie), which can be skipped. Each declares which `signals` it feeds, so wording changes need no engine changes. "Pick a theme" gives chosen themes a strong pull; "Open to anything" makes picks more surprising.
+
+**Easy to walk** (`src/lib/route/compact.ts`): before picking works, the route chooses one floor, or two neighbouring floors (e.g. 5 then 4), where the visitor's best matches are; a single floor wins unless two floors match clearly better. Stops are then ordered top floor first and by gallery number, so the visitor moves through neighbouring rooms.
+
+**Between stops** (`src/screens/StarLit.tsx`, `#/lit/<id>`): after a stop is completed, the new star lights up on the card (the line draws in from the previous star) and the next stop slides up with directions, e.g. "Go down to floor 4 · Take the stairs or an elevator down one floor, then find gallery 408" (`src/lib/route/directions.ts`). Reduced-motion settings show it without animation.
 
 **Station screen** (`src/lib/route/story.ts`): each stop shows *why it was chosen for you* (from the route), *the story behind it*, and a *thread to your next stop* through one theme: memory, place, identity or movement. Claude writes the story and thread the first time the station opens (specific facts must come from MoMA's records: artist, date, medium, acquisition, exhibitions), and they're saved on the card. Without Claude, a facts-only story and a keyword-picked theme are used.
 
