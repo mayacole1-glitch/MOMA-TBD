@@ -30,6 +30,12 @@ const Sparkle = ({ className }: { className: string }) => (
   </svg>
 );
 
+// Brightest points of the chrome star image (x %, y %), flare size (% of the star) and timing (s).
+const GLINTS: [number, number, number, number][] = [
+  [59.7, 13.3, 30, 0], [93.6, 17.9, 22, 0.5], [13.1, 33.5, 24, 1.6],
+  [78.6, 57.6, 30, 2.6], [22.9, 69, 20, 3.4], [9.9, 87.6, 26, 4.2],
+];
+
 export function Home() {
   const session = useActiveSession();
   const to = session ? href(resumePath(session)) : href('/card/demo-' + Math.random().toString(36).slice(2, 7));
@@ -41,7 +47,12 @@ export function Home() {
         <div className="splash__halo" />
         <div className="splash__star">
           <img src={star} alt="" width={720} height={720} />
-          <div className="splash__glint" style={{ WebkitMaskImage: `url(${star})`, maskImage: `url(${star})` }} />
+          {/* A small light that travels over the star and brightens only its own highlights. */}
+          <img className="splash__spec" src={star} alt="" width={720} height={720} />
+          {/* Hot glints that flare where the chrome catches the light, timed with the tilt. */}
+          {GLINTS.map(([x, y, size, delay], i) => (
+            <span key={i} className="splash__flare" style={{ left: `${x}%`, top: `${y}%`, width: `${size}%`, animationDelay: `${delay}s` }} />
+          ))}
         </div>
         <Sparkle className="splash__sparkle--a" />
         <Sparkle className="splash__sparkle--b" />
