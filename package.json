@@ -10,7 +10,8 @@
     "moma:pool": "node scripts/moma/build-pool.mjs",
     "moma:artists": "mkdir -p .cache/moma-open && curl -sSL -o .cache/moma-open/Artists.json https://media.githubusercontent.com/media/MuseumofModernArt/collection/main/Artists.json",
     "laser:files": "node scripts/laser/export-svgs.mjs ${npm_config_visitor:-dreamer} laser-files/${npm_config_visitor:-dreamer} && python3 scripts/laser/make_files.py laser-files/${npm_config_visitor:-dreamer} ${npm_config_visitor:-dreamer}-star && rm laser-files/${npm_config_visitor:-dreamer}/front.svg laser-files/${npm_config_visitor:-dreamer}/back.svg",
-    "moma:locations": "node scripts/moma/locations.mjs"
+    "moma:locations": "node scripts/moma/locations.mjs",
+    "moma:artworks": "mkdir -p .cache/moma-open && curl -sSL -o .cache/moma-open/Artworks.json https://media.githubusercontent.com/media/MuseumofModernArt/collection/main/Artworks.json"
   },
   "dependencies": {
     "react": "^19.3.1",

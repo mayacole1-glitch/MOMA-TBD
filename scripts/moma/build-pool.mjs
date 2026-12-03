@@ -23,6 +23,20 @@ const { meta, artworks: all } = await read('data/moma/artworks.json');
 const { exhibitions } = await read('data/moma/exhibitions.json');
 const curated = await read('data/curated.json');
 
+// MoMA's open collection dataset on GitHub (CC0): current gallery ("OnView": "MoMA, Floor 5, 501"),
+// a 1024 px image link and the acquisition date. Download: npm run moma:artworks
+let openWorks = new Map();
+try {
+  const list = JSON.parse(await fs.readFile(path.join(ROOT, '.cache/moma-open/Artworks.json'), 'utf8'));
+  openWorks = new Map(list.map((w) => [w.ObjectID, w]));
+} catch { console.warn('No .cache/moma-open/Artworks.json — run npm run moma:artworks for images and current galleries.'); }
+const openLocation = (w) => {
+  const v = (w?.OnView ?? '').replace(/"/g, '').trim();
+  if (!v) return null;
+  const m = v.match(/^MoMA, Floor (\d+)(?:, (.+))?$/);
+  return m ? { floor: Number(m[1]), gallery: m[2] ?? null, offsite: false } : { offsite: true, label: v };
+};
+
 // Team-checked locations (npm run moma:locations makes the sheet). A filled-in floor = verified.
 let checked = new Map();
 try {
@@ -125,10 +139,14 @@ function toPoolArtwork(a, cur = {}) {
   const text = `${a.title} ${a.description ?? ''}`;
   const materials = cur.materials ?? pick(MATERIALS, a.medium);
   const seen = checked.get(a.objectID);
+  const open = openWorks.get(a.objectID);
+  const listed = openLocation(open);
+  const openFloor = listed && !listed.offsite ? listed.floor : null;
   const recordedFloor = a.gallery?.floor ?? null;
-  const floor = seen?.floor ?? cur.floor ?? recordedFloor ?? estimateFloor(a.dateBegin);
+  const floor = seen?.floor ?? cur.floor ?? openFloor ?? recordedFloor ?? estimateFloor(a.dateBegin);
   const floorSource = seen ? 'verified' : cur.floor != null
     ? (cur.floorVerified ? 'verified' : 'curated')
+    : openFloor != null ? 'moma-open'
     : recordedFloor != null ? (a.gallery.status === 'current' ? 'moma-current' : 'moma-last-known') : 'estimated';
   return {
     id: a.id,
@@ -144,7 +162,10 @@ function toPoolArtwork(a, cur = {}) {
     description: a.description,
     floor,
     floorSource,
-    gallery: seen ? seen.gallery : cur.gallery ?? (a.gallery?.room ? `${a.gallery.room}${a.gallery.name ? ', ' + a.gallery.name : ''}` : null),
+    gallery: seen ? seen.gallery : cur.gallery ?? (openFloor != null ? listed.gallery
+      : a.gallery?.room ? `${a.gallery.room}${a.gallery.name ? ', ' + a.gallery.name : ''}` : null),
+    image: open?.ImageURL || null,
+    acquired: open?.DateAcquired ? Number(open.DateAcquired.slice(0, 4)) : null,
     factCard: cur.factCard ?? null,
     tags: {
       themes: cur.themes ?? pick(THEMES, text),
@@ -177,8 +198,15 @@ for (const cur of curated.works ?? []) {
 
 // Stable pseudo-random order so the pool is the same on every build.
 const hash = (n) => { let x = n * 2654435761 % 4294967296; x ^= x >>> 16; return x; };
+// When the open dataset is present, skip works it doesn't list as on view in MoMA's main building
+// (not on view, or at MoMA PS1 / the Education Center). Turn off with "requireOnView": false.
+const onViewHere = (a) => {
+  if (!openWorks.size || curated.requireOnView === false) return true;
+  const l = openLocation(openWorks.get(a.objectID));
+  return !!l && !l.offsite;
+};
 const candidates = all
-  .filter((a) => !exclude.has(a.objectID) && ROUTE_CLASSES.has(a.classification) && a.artists.length && a.title)
+  .filter((a) => !exclude.has(a.objectID) && ROUTE_CLASSES.has(a.classification) && a.artists.length && a.title && onViewHere(a))
   .filter((a) => !pool.some((p) => p.objectID === a.objectID))
   .map((a) => ({ a, score: (a.description ? 2 : 0) + (a.curatorApproved ? 1 : 0) + (a.dateBegin ? 1 : 0) + (hash(a.objectID) % 1000) / 1000 }))
   .sort((x, y) => y.score - x.score);

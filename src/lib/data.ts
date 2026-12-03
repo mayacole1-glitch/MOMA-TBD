@@ -71,6 +71,6 @@ export function factsFor(a: Artwork): string {
 /** Visitor-facing floor text. Only verified floors are stated as fact. */
 export function floorLabel(a: Artwork): string {
   if (a.floor == null) return 'Ask a guard where to find it';
-  if (a.floorSource === 'verified' || a.floorSource === 'moma-current') return `Floor ${a.floor}${a.gallery ? `, gallery ${a.gallery}` : ''}`;
+  if (a.floorSource === 'verified' || a.floorSource === 'moma-open' || a.floorSource === 'moma-current') return `Floor ${a.floor}${a.gallery ? (/^\d/.test(a.gallery) ? `, gallery ${a.gallery}` : `, ${a.gallery}`) : ''}`;
   return `Likely on floor ${a.floor} (check the gallery map)`;
 }

@@ -26,8 +26,10 @@ export interface Artwork {
   department: string;
   description: string | null; // MoMA-written
   floor: number | null;
-  floorSource: 'verified' | 'curated' | 'moma-current' | 'moma-last-known' | 'estimated';
+  floorSource: 'verified' | 'curated' | 'moma-open' | 'moma-current' | 'moma-last-known' | 'estimated';
   gallery: string | null;
+  image?: string | null; // 1024 px image on moma.org (from MoMA's open dataset)
+  acquired?: number | null; // year MoMA acquired it
   factCard: string | null; // team-written, verified
   tags: {
     themes: string[];
@@ -96,6 +98,16 @@ export type CalibrationAnswers = Record<string, Answer>;
 
 export type StopStatus = 'upcoming' | 'completed' | 'skipped';
 
+export type ThreadTheme = 'memory' | 'place' | 'identity' | 'movement';
+
+/** Station text, written when the visitor opens the stop and saved on the card. */
+export interface StopStory {
+  story: string; // "The story behind it"
+  thread: { theme: ThreadTheme; text: string } | null; // link to the next stop (null on the last one)
+  source: 'claude' | 'fallback';
+  nextArtworkId?: string; // the next stop it was written for (rewritten if that changes)
+}
+
 export interface RouteStop {
   artworkId: string;
   personalReason: string;
@@ -104,6 +116,7 @@ export interface RouteStop {
   status: StopStatus;
   completedAt?: number;
   matchStrength?: number; // 0..1
+  story?: StopStory;
 }
 
 export interface SharedStop {
@@ -134,5 +147,6 @@ export interface Session {
     source: 'claude' | 'fallback';
     basedOn: string;
     motifs?: Record<string, import('./laser/motifs').Motif>; // card-back collage motifs
+    collageIds?: string[]; // the three works on the card-back collage
   } | null;
 }

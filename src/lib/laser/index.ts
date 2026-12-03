@@ -1,11 +1,16 @@
 import { artworks } from '../data';
 import type { Session } from '../types';
 import { buildCharm, charmBackSvg, charmSvg } from './charm';
-import { charmKey, designCharm } from './claudeCharm';
+import { charmKey, designCharm, pickCollage } from './claudeCharm';
 import { collageSvg } from './collage';
 import { constellationSvg } from './constellation';
 
 const artworkMap = new Map(artworks.map((a) => [a.id, a]));
+
+function collageStops(stops: Session['route'] & object, ids?: string[]) {
+  const pick = ids?.length ? ids : pickCollage(stops);
+  return pick.map((id) => stops.find((s) => s.artworkId === id)!).filter(Boolean);
+}
 
 /** Everything the gift-shop laser needs for one card. Deterministic per card. */
 export function laserFilesFor(session: Session) {
@@ -19,7 +24,8 @@ export function laserFilesFor(session: Session) {
     ? { params: saved.params, caption: saved.caption, ...charmSvg(saved.params, saved.caption) }
     : buildCharm(stops, artworkMap, { ...opts, wish, themes });
   return {
-    collage: collageSvg({ stops, artworks: artworkMap, sharedStops: session.sharedStops, seed: session.cardId, motifs: saved?.motifs }),
+    // The card-back collage shows three works (Claude's picks, else the strongest matches).
+    collage: collageSvg({ stops: collageStops(stops, saved?.collageIds), artworks: artworkMap, sharedStops: session.sharedStops, seed: session.cardId, motifs: saved?.motifs }),
     constellation: constellationSvg(stops, session.sharedStops, session.cardId),
     charm,
     charmBack: charmBackSvg(charm.params, stops, session.sharedStops),

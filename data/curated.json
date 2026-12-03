@@ -6,5 +6,7 @@
   "exclude": [],
   "_poolSize": "'all' = every route-suitable on-view work; or a number for a smaller, diverse sample",
   "onlyVerifiedLocations": false,
-  "_onlyVerifiedLocations": "true = routes only use works whose floor/gallery is filled in data/locations.csv (needs at least 12)"
+  "_onlyVerifiedLocations": "true = routes only use works whose floor/gallery is filled in data/locations.csv (needs at least 12)",
+  "requireOnView": true,
+  "_requireOnView": "true = skip works MoMA's open dataset doesn't list as on view in the main building (needs npm run moma:artworks)"
 }

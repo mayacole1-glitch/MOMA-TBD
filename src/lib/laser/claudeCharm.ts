@@ -11,9 +11,9 @@ import { MOTIFS, motifFor, type Motif } from './motifs';
  * tilt. (The star's front is the team's flower image, the same for everyone.)
  * Code validates everything and draws the SVG; any failure falls back to rules.
  */
-const SYSTEM = `A museum visitor has finished their personal route through The Museum of Modern Art and is opening a blind box. Inside is a metal shooting-star keychain: the front is engraved with a halftone flower (the same for every visitor), the back with the visitor's own constellation of the works they visited. They also get a card whose back is a collage engraving, one piece per work.
+const SYSTEM = `A museum visitor has finished their personal route through The Museum of Modern Art and is opening a blind box. Inside is a metal shooting-star keychain: the front is engraved with a halftone flower (the same for every visitor), the back with the visitor's own constellation of the works they visited. They also get a card whose back is a collage engraving of three of their works.
 
-1. motifs: for EVERY completed work, choose the collage engraving motif that best echoes how that work was made or the visual language of its artist/movement. Use your knowledge of the artist and period, but pick only from:
+1. collage: the card back is a collage of exactly THREE of their completed works. Choose the three that, together, best tell this visitor's story (their answers, and a variety of looks and media). For each, choose the collage engraving motif that best echoes how that work was made or the visual language of its artist/movement. Use your knowledge of the artist and period, but pick only from:
 ${Object.entries(MOTIFS).map(([k, v]) => `  - ${k}: ${v}`).join('\n')}
 
 2. tilt: −6 to 6 degrees, a small lean of the star that suits their answers (e.g. their wish word).
@@ -23,10 +23,10 @@ ${Object.entries(MOTIFS).map(([k, v]) => `  - ${k}: ${v}`).join('\n')}
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['tilt', 'motifs', 'caption'],
+  required: ['tilt', 'collage', 'caption'],
   properties: {
     tilt: { type: 'number' },
-    motifs: {
+    collage: {
       type: 'array',
       items: {
         type: 'object',
@@ -41,7 +41,7 @@ const SCHEMA = {
 
 interface ClaudeCharm {
   tilt: number;
-  motifs: { artworkId: string; motif: Motif }[];
+  collage: { artworkId: string; motif: Motif }[];
   caption: string;
 }
 
@@ -52,8 +52,22 @@ export interface CharmDesign {
   caption: string;
   source: 'claude' | 'fallback';
   basedOn: string; // which completed stops it was designed from
-  motifs: Record<string, Motif>; // artworkId → collage motif
+  motifs: Record<string, Motif>; // artworkId → collage motif (the three collage works)
+  collageIds: string[]; // the three works on the card-back collage
   error?: string;
+}
+
+export const COLLAGE_SIZE = 3;
+
+/** The collage works: Claude's picks if valid, topped up with the strongest matches. */
+export function pickCollage(stops: Session['route'] & object, picks: string[] = []): string[] {
+  const done = stops.filter((s) => s.status === 'completed');
+  const ok = new Set(done.map((s) => s.artworkId));
+  const out: string[] = [];
+  for (const id of picks) if (ok.has(id) && !out.includes(id) && out.length < COLLAGE_SIZE) out.push(id);
+  const byMatch = [...done].sort((a, b) => (b.matchStrength ?? 0.6) - (a.matchStrength ?? 0.6));
+  for (const s of byMatch) if (out.length < COLLAGE_SIZE && !out.includes(s.artworkId)) out.push(s.artworkId);
+  return out;
 }
 
 function rulesMotifs(stops: Session['route'] & object, artworks: Map<string, Artwork>): Record<string, Motif> {
@@ -65,8 +79,10 @@ function rulesMotifs(stops: Session['route'] & object, artworks: Map<string, Art
   return out;
 }
 
+const onlyThese = (m: Record<string, Motif>, ids: string[]) => Object.fromEntries(ids.filter((id) => m[id]).map((id) => [id, m[id]]));
+
 export const charmKey = (s: Session) =>
-  (s.route ?? []).map((r) => `${r.artworkId}:${r.status}`).join('|') + `|${s.sharedStops.length}|v3`;
+  (s.route ?? []).map((r) => `${r.artworkId}:${r.status}`).join('|') + `|${s.sharedStops.length}|v4`;
 
 function request(session: Session, artworks: Map<string, Artwork>): string {
   const stops = session.route ?? [];
@@ -83,7 +99,7 @@ function request(session: Session, artworks: Map<string, Artwork>): string {
     `- "I wish everything were a little more ___": ${c.wish?.text || 'skipped'}`,
     `- drew: ${c.atmosphere?.text || (c.atmosphere?.image ? 'a drawing (no caption)' : 'skipped')}`,
     `- saw hiding in the abstract image: ${c.unexpected?.text || 'skipped'}`,
-    `- mood as pose/face/sound: ${c.expression?.mode ?? 'skipped'}${c.expression?.text ? ` (${c.expression.text})` : ''}`,
+    `- mood selfie: ${c.expression?.skipped || !c.expression ? 'skipped' : c.expression.text || 'taken (photo not shared here)'}`,
     `- theme: ${focus || 'skipped'}`,
     `- skipped stops: ${stops.filter((s) => s.status === 'skipped').length}; shared stops with other visitors: ${session.sharedStops.length}`,
     '',
@@ -110,17 +126,19 @@ export async function designCharm(session: Session, artworks: Map<string, Artwor
       timeoutMs: 15000,
     });
     if (!r.caption?.trim()) throw new Error('empty caption');
-    const motifs = rulesMotifs(stops, artworks);
-    for (const m of r.motifs ?? []) if (completedIds.has(m.artworkId) && m.motif in MOTIFS) motifs[m.artworkId] = m.motif;
+    const collageIds = pickCollage(stops, (r.collage ?? []).map((m) => m.artworkId));
+    const motifs = onlyThese(rulesMotifs(stops, artworks), collageIds);
+    for (const m of r.collage ?? []) if (completedIds.has(m.artworkId) && collageIds.includes(m.artworkId) && m.motif in MOTIFS) motifs[m.artworkId] = m.motif;
     const params: CharmParams = { ...baseline, tilt: clamp(r.tilt, -6, 6) };
-    return { params, caption: cleanText(r.caption), source: 'claude', basedOn, motifs };
+    return { params, caption: cleanText(r.caption), source: 'claude', basedOn, motifs, collageIds };
   } catch (e) {
     return {
       params: baseline,
       caption: charmCaption(baseline, artworks, stops, wish),
       source: 'fallback',
       basedOn,
-      motifs: rulesMotifs(stops, artworks),
+      motifs: onlyThese(rulesMotifs(stops, artworks), pickCollage(stops)),
+      collageIds: pickCollage(stops),
       error: String(e),
     };
   }

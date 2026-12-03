@@ -35,7 +35,7 @@ export function Reveal() {
     const d = await designCharmFor(session);
     if (d.error) console.warn('Charm fell back:', d.error);
     updateActive((s) => {
-      s.finalShape = { params: d.params, caption: d.caption, source: d.source, basedOn: d.basedOn, motifs: d.motifs };
+      s.finalShape = { params: d.params, caption: d.caption, source: d.source, basedOn: d.basedOn, motifs: d.motifs, collageIds: d.collageIds };
       s.phase = 'revealed';
     });
     setOpening(false);

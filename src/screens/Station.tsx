@@ -1,14 +1,40 @@
+import { useEffect, useRef, useState } from 'react';
 import { floorLabel, getArtwork } from '../lib/data';
+import { writeStory } from '../lib/route/story';
 import { href, navigate } from '../lib/router';
 import { updateActive, useActiveSession } from '../lib/session';
 import type { StopStatus } from '../lib/types';
 import { NoCard } from './NoCard';
 
+const THEME_LABEL = { memory: 'Memory', place: 'Place', identity: 'Identity', movement: 'Movement' } as const;
+
 export function Station({ stationId }: { stationId: string }) {
   const session = useActiveSession();
+  const [imgOk, setImgOk] = useState(true);
+  const asked = useRef('');
+  const route = session?.route ?? [];
+  const index = route.findIndex((r) => r.artworkId === stationId);
+  const stop = index >= 0 ? route[index] : undefined;
+  const nextStop = index >= 0 ? route.slice(index + 1).find((s) => s.status !== 'skipped') : undefined;
+  const next = nextStop ? getArtwork(nextStop.artworkId) : undefined;
+  const needsStory = !!stop && (!stop.story || (stop.story.nextArtworkId ?? '') !== (next?.id ?? ''));
+
+  // Write the story (and the thread to the next stop) the first time the station opens.
+  useEffect(() => {
+    if (!session || !stop || !needsStory) return;
+    const key = `${stationId}>${next?.id ?? ''}`;
+    if (asked.current === key) return;
+    asked.current = key;
+    writeStory(session, stationId).then((story) =>
+      updateActive((s) => {
+        const st = s.route?.find((r) => r.artworkId === stationId);
+        if (st) st.story = story;
+      }),
+    );
+  }, [session, stop, needsStory, stationId, next?.id]);
+
   if (!session) return <NoCard />;
   const art = getArtwork(stationId);
-  const stop = session.route?.find((r) => r.artworkId === stationId);
 
   if (!art) {
     return (
@@ -30,26 +56,53 @@ export function Station({ stationId }: { stationId: string }) {
     navigate('/route');
   };
 
+  const story = needsStory ? undefined : stop?.story;
   return (
     <>
-      <span className="eyebrow">Station · {floorLabel(art)}</span>
+      <span className="eyebrow">
+        {index >= 0 ? `Stop ${index + 1} of ${route.length} · ` : ''}{floorLabel(art)}
+      </span>
+      {art.image && imgOk && (
+        <img src={art.image} alt={`${art.title} by ${art.artist}`} loading="lazy" onError={() => setImgOk(false)}
+          style={{ width: '100%', maxHeight: '52vh', objectFit: 'contain', background: '#111', borderRadius: 12, margin: 'var(--space-3) 0' }} />
+      )}
       <h2>{art.title}</h2>
       <p className="muted">
         {art.artist}, {art.date}. {art.medium}.
       </p>
-      {(art.factCard || art.description) && (
-        <div className="panel">
-          <p style={{ margin: 0 }}>{art.factCard ?? art.description}</p>
-        </div>
-      )}
+
       {stop?.personalReason && (
-        <p style={{ marginTop: 'var(--space-4)' }}>
-          <span className="eyebrow">Why it’s on your thread · interpretation</span>
-          {stop.personalReason}
-        </p>
+        <section className="panel" style={{ marginTop: 'var(--space-4)' }}>
+          <span className="eyebrow">Why it was chosen for you</span>
+          <p style={{ margin: 0 }}>{stop.personalReason}</p>
+        </section>
       )}
-      <p className="muted" style={{ fontSize: 'var(--fs-xs)' }}>
-        Data: MoMA collection (modified). <a href={art.momaUrl} target="_blank" rel="noreferrer">moma.org</a>
+
+      {stop && (
+        <section className="panel" style={{ marginTop: 'var(--space-3)' }}>
+          <span className="eyebrow">The story behind it</span>
+          <p style={{ margin: 0 }}>{story ? story.story : <span className="muted">Finding the story…</span>}</p>
+        </section>
+      )}
+      {!stop && art.factCard && (
+        <section className="panel" style={{ marginTop: 'var(--space-3)' }}><p style={{ margin: 0 }}>{art.factCard}</p></section>
+      )}
+
+      {stop && next && (
+        <section className="panel" style={{ marginTop: 'var(--space-3)' }}>
+          <span className="eyebrow">
+            Thread to your next stop{story?.thread ? ` · ${THEME_LABEL[story.thread.theme]}` : ''}
+          </span>
+          <p style={{ margin: 0 }}>{story?.thread ? story.thread.text : <span className="muted">…</span>}</p>
+          <p className="muted" style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--fs-sm)' }}>
+            Next: <a href={href(`/station/${next.id}`)}>{next.title}</a>, {next.artist} · {floorLabel(next)}
+          </p>
+        </section>
+      )}
+
+      <p className="muted" style={{ fontSize: 'var(--fs-xs)', marginTop: 'var(--space-3)' }}>
+        {story?.source === 'claude' ? 'Story and thread written by Claude from MoMA’s records; the reason and thread are interpretation. ' : ''}
+        Image and data: The Museum of Modern Art (modified). <a href={art.momaUrl} target="_blank" rel="noreferrer">See it on moma.org</a>
       </p>
       <div className="spacer" />
       {!stop ? (

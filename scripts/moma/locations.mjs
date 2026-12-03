@@ -2,9 +2,9 @@
 /**
  * Make / refresh the team's location sheet: data/locations.csv
  *
- * MoMA's API doesn't say where a work hangs today (currentLocation is empty), so the
- * team fills in `floor` and `gallery` for works they've checked (on moma.org, the
- * gallery map, or in person). Rows already filled in are kept when this is re-run.
+ * Locations come from MoMA's open dataset ("moma_listed"). Fill in `floor` and `gallery`
+ * only to correct or confirm a work you've checked in person or on moma.org; your
+ * entries win. Rows already filled in are kept when this is re-run.
  * build-pool.mjs reads the sheet: filled rows become "verified" locations.
  *
  *   npm run moma:locations      then edit data/locations.csv (Excel, Numbers, Google Sheets)
@@ -17,7 +17,7 @@ import { parseCsv, toCsv } from './csv.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const FILE = path.join(ROOT, 'data/locations.csv');
-const COLUMNS = ['object_id', 'title', 'artist', 'date', 'moma_url', 'floor', 'gallery', 'checked_on', 'checked_by', 'notes', 'guess_floor', 'last_listed_gallery', 'famous'];
+const COLUMNS = ['object_id', 'title', 'artist', 'date', 'moma_url', 'moma_listed', 'floor', 'gallery', 'checked_on', 'checked_by', 'notes', 'famous'];
 
 const { artworks: all } = JSON.parse(await fs.readFile(path.join(ROOT, 'data/moma/artworks.json'), 'utf8'));
 const pool = JSON.parse(await fs.readFile(path.join(ROOT, 'src/data/pool.json'), 'utf8'));
@@ -34,11 +34,12 @@ const rows = [...poolArt.values()].map((p) => {
   return {
     object_id: p.objectID, title: p.title.replace(/\s+/g, ' '), artist: p.artist, date: p.date ?? '', moma_url: p.momaUrl,
     floor: old.floor ?? '', gallery: old.gallery ?? '', checked_on: old.checked_on ?? '', checked_by: old.checked_by ?? '', notes: old.notes ?? '',
-    guess_floor: p.floorSource === 'estimated' ? p.floor ?? '' : '', last_listed_gallery: last, famous: p.famous ? 'yes' : '',
+    moma_listed: p.floorSource === 'moma-open' ? `Floor ${p.floor}${p.gallery ? (/^\d/.test(p.gallery) ? ', gallery ' : ', ') + p.gallery : ''}` : last ? `old record: ${last}` : '',
+    famous: p.famous ? 'yes' : '',
   };
 });
 // Famous works first (most likely to be asked about), then by guessed floor, then title.
-rows.sort((x, y) => (y.famous ? 1 : 0) - (x.famous ? 1 : 0) || Number(y.guess_floor || 0) - Number(x.guess_floor || 0) || x.title.localeCompare(y.title));
+rows.sort((x, y) => (y.famous ? 1 : 0) - (x.famous ? 1 : 0) || x.moma_listed.localeCompare(y.moma_listed) || x.title.localeCompare(y.title));
 await fs.writeFile(FILE, toCsv(rows, COLUMNS));
 const done = rows.filter((r) => r.floor).length;
 console.log(`data/locations.csv: ${rows.length} works, ${done} with a checked location.`);
