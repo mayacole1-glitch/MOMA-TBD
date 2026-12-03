@@ -2,12 +2,11 @@ import { href } from '../lib/router';
 
 export function NoCard() {
   return (
-    <>
-      <h2>No card yet</h2>
-      <p>Tap your aluminum card on your phone to start.</p>
-      <a className="btn btn--ghost" href={href('/')}>
-        Back to start
-      </a>
-    </>
+    <div className="scr" style={{ justifyContent: 'center' }}>
+      <p className="eye">no card yet</p>
+      <h2 className="qq">Tap your card on your phone to begin.</h2>
+      <div style={{ height: 26 }} />
+      <a className="cbtn" href={href('/')}>Back to start</a>
+    </div>
   );
 }

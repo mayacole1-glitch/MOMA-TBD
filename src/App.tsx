@@ -1,24 +1,29 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Layout } from './components/Layout';
+import { Stage } from './components/ui';
 import { useRoute } from './lib/router';
 import { Calibrate } from './screens/Calibrate';
 import { Card } from './screens/Card';
 import { Home } from './screens/Home';
 import { NotFound } from './screens/NotFound';
-import { RouteScreen } from './screens/RouteScreen';
-import { StarLit } from './screens/StarLit';
+import { Keepsake, Reveal } from './screens/Reveal';
+import { Constellation, Log, MapScreen, RouteMap, StarLit, Thread } from './screens/Journey';
 import { Station } from './screens/Station';
 
 // Laser/keychain screens (and their image data) load only when opened.
 const Admin = lazy(() => import('./screens/Admin').then((m) => ({ default: m.Admin })));
 const Export = lazy(() => import('./screens/Export').then((m) => ({ default: m.Export })));
-const Reveal = lazy(() => import('./screens/Reveal').then((m) => ({ default: m.Reveal })));
 
 const TITLES: Record<string, string> = {
   home: 'Invisible Thread',
   card: 'Reading card',
   calibrate: 'Tuning In',
-  route: 'Your constellation',
+  route: 'Your route',
+  thread: 'Your thread',
+  map: 'Museum map',
+  constellation: 'Your constellation',
+  log: 'Mission log',
+  keepsake: 'Keepsake card',
   station: 'Station',
   lit: 'Next stop',
   reveal: 'Blind box',
@@ -35,23 +40,30 @@ export function App() {
     window.scrollTo(0, 0);
   }, [route.name, route.path]);
 
-  let screen;
+  // Staff and notice screens use the plain layout; everything else is a full design screen.
+  let plain = false, screen;
   switch (route.name) {
     case 'home': screen = <Home />; break;
-    case 'card': screen = <Card cardId={route.params.cardId} />; break;
+    case 'card': screen = <Card cardId={route.params.cardId} />; plain = true; break;
     case 'calibrate': screen = <Calibrate />; break;
-    case 'route': screen = <RouteScreen />; break;
+    case 'thread': screen = <Thread />; break;
+    case 'route': screen = <RouteMap />; break;
     case 'station': screen = <Station stationId={route.params.stationId} />; break;
+    case 'map': screen = <MapScreen stationId={route.params.stationId} />; break;
     case 'lit': screen = <StarLit stationId={route.params.stationId} />; break;
+    case 'constellation': screen = <Constellation />; break;
+    case 'log': screen = <Log />; break;
     case 'reveal': screen = <Reveal />; break;
-    case 'export': screen = <Export />; break;
-    case 'admin': screen = <Admin />; break;
-    default: screen = <NotFound />;
+    case 'keepsake': screen = <Keepsake />; break;
+    case 'export': screen = <Export />; plain = true; break;
+    case 'admin': screen = <Admin />; plain = true; break;
+    default: screen = <NotFound />; plain = true;
   }
-
-  // The start screen is a full-bleed splash, without the top bar.
-  if (route.name === 'home') return <Home />;
-
-  // key forces the enter animation on each screen change
-  return <Layout><div key={route.path} className="screen-enter"><Suspense fallback={<p className="muted">Loading…</p>}>{screen}</Suspense></div></Layout>;
+  return (
+    <Stage>
+      <Suspense fallback={null}>
+        {plain ? <Layout>{screen}</Layout> : <div key={route.path}>{screen}</div>}
+      </Suspense>
+    </Stage>
+  );
 }

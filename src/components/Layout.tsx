@@ -1,31 +1,16 @@
 import type { ReactNode } from 'react';
 import { href } from '../lib/router';
-import { isDemo } from '../lib/config';
-import { useActiveSession } from '../lib/session';
-import { Icon, Sky } from './Sky';
+import { BackButton } from './ui';
 
-export function Layout({ children, canGoBack = true }: { children: ReactNode; canGoBack?: boolean }) {
-  const session = useActiveSession();
+/** Staff screens (admin, laser export, notices): a plain scrolling page inside the stage. */
+export function Layout({ children }: { children: ReactNode }) {
   return (
-    <div className="app it-app">
-      <Sky />
-      <header className="topbar">
-        {canGoBack && (
-          <button className="it-icon-btn" aria-label="Back" onClick={() => window.history.back()}>
-            <Icon name="chevron-left" />
-          </button>
-        )}
-        <a className="topbar__brand" href={href('/')}>
-          Invisible Thread
-        </a>
-        <span className="topbar__meta">
-          {isDemo() && <span className="badge">Demo</span>}{' '}
-          {session ? `CARD ${session.cardId}` : 'NO CARD'}
-        </span>
-      </header>
-      <main className="screen" id="main">
-        {children}
-      </main>
-    </div>
+    <>
+      <div style={{ position: 'absolute', top: 14, left: 18, right: 26, zIndex: 3, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <BackButton onClick={() => window.history.back()} />
+        <a className="eye" href={href('/')} style={{ textDecoration: 'none' }}>Invisible Thread</a>
+      </div>
+      <main className="scr legacy" id="main">{children}</main>
+    </>
   );
 }

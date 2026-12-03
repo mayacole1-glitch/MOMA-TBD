@@ -89,12 +89,15 @@ The first visit downloads about 230 KB (compressed): the app, React, and the art
 
 ## Look and feel
 
-The app uses the team's Invisible Thread style kit:
-- `src/styles/invisible-thread.css` is the kit, unchanged (classes prefixed `it-`: chrome button, glass cards, terminal panels, choices, sliders, animations).
-- `index.html` holds the kit's inline SVG gradients and icons; `src/components/Sky.tsx` has the starfield and an `<Icon name="sparkle" />` helper; `src/lib/starfield.ts` has the mood-colour helpers.
-- Fonts are set in `src/styles/tokens.css`: Michroma for titles, Inter for body, the system monospace for labels.
-- The end of `src/styles/global.css` ("Theme") restyles the app's older shared classes (`.btn`, `.panel`, `.eyebrow`) to match, so screens that haven't been rebuilt (reveal result, export, admin) pick up the look too.
-- Tuning In is one question per screen (`src/screens/Calibrate.tsx`), with the progress stars at the top.
+The app copies the team's static UI (23 screens, `01-opening.html` … `23-card.html`):
+- `src/styles/global.css` holds the design's `styles.css` unchanged (`.scr`, `.qq`, `.eye`, `.chr`, `.cbtn`, `.gbtn`, `.gl`, `.row`, `.line`, the animations). Everything specific to one element is an inline style in the screen components, as in the design files.
+- **Stage:** the design is 390 px wide. `src/main.tsx` scales it to the phone (`--s`, `--stage-h`), never so large that the tallest screens (about 760 px of design height) are cut off.
+- `src/components/ui.tsx`: the stage (shared gradients, star field), back button, progress constellation, stacked-floor map, constellation points.
+- **Fonts** (as designed): Michroma for the opening title, Syne for headings, Geist for body, Geist Mono for labels.
+- **Screens:** `Home` (opening, with the 3D star), `Calibrate` (six prompts and the loading screen), `Journey.tsx` (your thread, route map, museum map, star lit, constellation, mission log), `Station` (artwork), `Reveal.tsx` (blind box, collage, keepsake card). Admin and laser export keep a plain layout.
+- **Flow:** opening → 6 prompts → charting → your thread → route → artwork ⇄ map → star lit (moves on by itself) → … → constellation → log → blind box (three taps) → collage → keepsake card.
+- **New data:** the visitor's title ("The Keeper of Tender Nights", from Claude, with a fallback), a thought and a question per work (Claude answers from MoMA's records), seven threads with one pick, face or sound or skip, and four fixed answers for the star field.
+- `src/lib/floorplan.ts` places each star near its gallery, read off MoMA's floor plans (`public/floors/`).
 
 ## Start screen
 

@@ -117,6 +117,8 @@ export interface RouteStop {
   completedAt?: number;
   matchStrength?: number; // 0..1
   story?: StopStory;
+  thought?: string; // "Leave a thought" on the artwork screen
+  qa?: { q: string; a: string; source: 'claude' | 'offline' }; // last question asked about the work
 }
 
 export interface SharedStop {
@@ -139,6 +141,8 @@ export interface Session {
   route: RouteStop[] | null;
   routeSource?: 'claude' | 'fallback' | 'demo';
   routeIntro?: string;
+  /** "Your thread says you are…": a short title for the visitor, from their answers. */
+  persona?: string;
   sharedStops: SharedStop[];
   /** Charm design (Claude or fallback), cached until the completed stops change. */
   finalShape: {

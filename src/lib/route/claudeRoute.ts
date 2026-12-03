@@ -21,14 +21,16 @@ Rules:
 - Never mention floors, galleries, rooms, or where works are in the building; the app shows locations itself.
 - FACTS: you may only state facts given in a candidate's facts. Never invent artist intent, biography, dates, techniques, history, or what a work depicts beyond its title and description. If unsure, talk about the visitor's answer instead.
 - Warm, curious, concise. No exclamation marks. No art-jargon.
-- intro: one sentence (at most 25 words) introducing the thread you found in their answers.`;
+- intro: one sentence (at most 25 words) introducing the thread you found in their answers.
+- persona: a poetic title for this visitor in the form "The <Role> of <Things>" (3 to 5 words, e.g. "The Cartographer of Echoes"), drawn from their answers. Never about their appearance.`;
 
 export const ROUTE_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['intro', 'stops'],
+  required: ['intro', 'persona', 'stops'],
   properties: {
     intro: { type: 'string' },
+    persona: { type: 'string' },
     stops: {
       type: 'array',
       items: {
@@ -47,6 +49,7 @@ export const ROUTE_SCHEMA = {
 
 export interface ClaudeRoute {
   intro: string;
+  persona?: string;
   stops: { artworkId: string; personalReason: string; personalLink: string }[];
 }
 
@@ -89,8 +92,8 @@ export function buildRouteRequest(answers: CalibrationAnswers, profile: Profile,
   for (const q of QUESTIONS) {
     const a = answers[q.id];
     const t = !a || a.skipped ? '(skipped)' : answerText(a) || (a.image ? (a.mode === 'selfie' ? '(selfie attached)' : '(drawing attached)') : '(no text)');
-    const art = q.artwork && a && !a.skipped
-      ? ` [they were looking at an abstract painting${a.rotation ? `, turned ${a.rotation}°` : ''}; this is what they saw in it]`
+    const art = q.id === 'unexpected' && a && !a.skipped
+      ? ` [they were looking at an abstract field of stars${a.rotation ? `, turned ${a.rotation}°` : ''}; this is what they saw in it]`
       : '';
     lines.push(`- ${q.prompt} → ${t}${a?.color ? ` [${a.color.hex}]` : ''}${art}`);
   }
@@ -100,7 +103,7 @@ export function buildRouteRequest(answers: CalibrationAnswers, profile: Profile,
     if (!b) continue;
     const q = QUESTIONS.find((x) => x.id === img.questionId);
     const mode = answers[img.questionId]?.mode;
-    const what = mode === 'selfie'
+    const what = mode === 'selfie' || mode === 'face'
       ? 'a selfie showing their mood. Read only the mood and energy (calm, playful, tired, excited…). Never describe, identify or guess anything about the person themselves (age, gender, ethnicity, appearance), and never mention the photo in your text'
       : mode ? `their ${mode}` : 'their drawing';
     blocks.push({ type: 'text', text: `Image for “${q?.title ?? img.questionId}”: ${what}.` }, b);
@@ -173,7 +176,7 @@ export function repairRoute(r: ClaudeRoute, candidates: Scored[]): ClaudeRoute |
     const claimsExhibit = EXHIBIT_CLAIM.test(s.personalLink ?? '') && !findConnection(prev.artworkId, s.artworkId);
     return { ...s, personalLink: !wasNeighbour || claimsExhibit || !s.personalLink ? templateLink(prevWork, work) : s.personalLink };
   });
-  return { intro: r.intro, stops: fixed };
+  return { intro: r.intro, persona: r.persona, stops: fixed };
 }
 
 /** Strict check (used in tests): null if the route already follows every rule. */

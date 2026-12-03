@@ -127,3 +127,27 @@ export async function writeStory(session: Session, artworkId: string): Promise<S
     return { ...fallbackStory(art, next), nextArtworkId: next?.id };
   }
 }
+
+// ---------------------------------------------------------------- "Ask a question"
+
+const ASK_SYSTEM = `A museum visitor at MoMA is standing in front of a work and asks a question about it. Return JSON only.
+answer: 1–2 sentences, at most 40 words, plain and warm. Specific facts must come from FACTS; you may add general, well-established knowledge about the artist or the work, but if you are not sure, say so briefly rather than guess. Never invent quotes, owners or anecdotes. If the question is not about the work or art, gently steer back to the work.`;
+
+/** Claude answers a visitor's question about a work, grounded in MoMA's records. */
+export async function askAboutWork(artworkId: string, question: string): Promise<{ a: string; source: 'claude' | 'offline' }> {
+  const art = getArtwork(artworkId)!;
+  try {
+    const r = await callClaudeJson<{ answer: string }>({
+      system: ASK_SYSTEM,
+      content: [{ type: 'text', text: `FACTS\n${storyFacts(art)}\n\nQUESTION: ${question.slice(0, 300)}` }],
+      schema: { type: 'object', additionalProperties: false, required: ['answer'], properties: { answer: { type: 'string' } } },
+      maxTokens: 300,
+      timeoutMs: 12000,
+    });
+    const a = cleanText(r.answer ?? '');
+    if (!a) throw new Error('empty');
+    return { a, source: 'claude' };
+  } catch {
+    return { a: 'Claude can’t be reached right now. Ask a gallery educator nearby, or try again in a moment.', source: 'offline' };
+  }
+}

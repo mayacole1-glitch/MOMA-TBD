@@ -33,6 +33,7 @@ export function Admin() {
       s.route = r.stops;
       s.routeSource = r.source;
       s.routeIntro = r.intro;
+      s.persona = r.persona;
     });
     navigate('/route');
   };
@@ -46,6 +47,7 @@ export function Admin() {
       s.route = r.stops;
       s.routeSource = r.source;
       s.routeIntro = r.intro;
+      s.persona = r.persona;
     }
     if (target === 'calibrate') {
       s.phase = 'calibrating';

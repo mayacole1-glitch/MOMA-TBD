@@ -1,6 +1,6 @@
 import type { CalibrationAnswers, ShapeStyle, SoundFeatures } from '../types';
 import { STYLE_WORDS, THEME_WORDS, colorThemes, stem, words } from './lexicon';
-import { OPEN_TO_ANYTHING, QUESTIONS, answerText } from './questions';
+import { OPEN_TO_ANYTHING, QUESTIONS, THEME_OPTIONS, answerText } from './questions';
 
 /** What the deterministic engine knows about a visitor. */
 export interface Profile {
@@ -67,9 +67,11 @@ export function buildProfile(answers: CalibrationAnswers): Profile {
     }
 
     // "Find something unexpected": liking the shapes is a vote for form over subject.
-    if (q.id === 'unexpected' && a.choice === 'shapes') {
-      bump('geometry', 1.5);
-      p.styles.geometric += 1;
+    if (q.id === 'unexpected') {
+      if (a.choice === 'shapes') { bump('geometry', 1.5); p.styles.geometric += 1; }
+      if (a.choice === 'face') { bump('portrait', 1.5); p.styles.figurative += 1; }
+      if (a.choice === 'city') { bump('city', 1.2); bump('night', 1.2); }
+      if (a.choice === 'animal') { bump('nature', 1.5); p.styles.organic += 1; }
     }
 
     if (q.kind === 'express') {
@@ -86,7 +88,9 @@ export function buildProfile(answers: CalibrationAnswers): Profile {
       if (a.choice === OPEN_TO_ANYTHING) p.open = true;
       for (const t of a.themes ?? []) {
         p.focus.push(t);
-        bump(t, 3); // an explicit choice outweighs inferred moods
+        // A chosen thread pulls toward its artwork tags; an explicit choice outweighs inferred moods.
+        const tags = THEME_OPTIONS.find((o) => o.id === t)?.tags ?? [t];
+        for (const tag of tags) bump(tag, 3 / Math.sqrt(tags.length));
       }
     }
 
