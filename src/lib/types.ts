@@ -78,8 +78,8 @@ export interface Answer {
   text?: string; // free text, or the label of a chosen option
   choice?: string; // option id, if the question has options
   color?: { hex: string; name: string; brightness?: number }; // brightness 0..1
-  image?: string; // data URL: drawing, tracing, face or pose photo (sent to Claude as vision input)
-  mode?: 'pose' | 'face' | 'sound' | 'figure'; // for "Express yourself"
+  image?: string; // data URL: drawing or selfie (sent to Claude as vision input)
+  mode?: 'selfie' | 'pose' | 'face' | 'sound' | 'figure'; // "Express yourself" (selfie now; older modes kept for saved sessions)
   sound?: SoundFeatures; // analyzed on the phone; the recording itself is never uploaded
   themes?: string[]; // theme ids chosen in "Pick a theme"
   rotation?: number; // degrees the abstract image was rotated to (Find something unexpected)

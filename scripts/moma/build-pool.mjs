@@ -14,6 +14,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseCsv } from './csv.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = async (p) => JSON.parse(await fs.readFile(path.join(ROOT, p), 'utf8'));
@@ -21,6 +22,15 @@ const read = async (p) => JSON.parse(await fs.readFile(path.join(ROOT, p), 'utf8
 const { meta, artworks: all } = await read('data/moma/artworks.json');
 const { exhibitions } = await read('data/moma/exhibitions.json');
 const curated = await read('data/curated.json');
+
+// Team-checked locations (npm run moma:locations makes the sheet). A filled-in floor = verified.
+let checked = new Map();
+try {
+  for (const r of parseCsv(await fs.readFile(path.join(ROOT, 'data/locations.csv'), 'utf8'))) {
+    const floor = parseInt(r.floor, 10);
+    if (Number.isFinite(floor)) checked.set(Number(r.object_id), { floor, gallery: r.gallery || null });
+  }
+} catch { /* no sheet yet */ }
 
 // Artist nationality / gender / birth year from MoMA's open dataset (CC0),
 // used only to keep routes diverse. Download: see README (npm run moma:artists).
@@ -114,9 +124,10 @@ function shapeStyleFor(a, materials) {
 function toPoolArtwork(a, cur = {}) {
   const text = `${a.title} ${a.description ?? ''}`;
   const materials = cur.materials ?? pick(MATERIALS, a.medium);
+  const seen = checked.get(a.objectID);
   const recordedFloor = a.gallery?.floor ?? null;
-  const floor = cur.floor ?? recordedFloor ?? estimateFloor(a.dateBegin);
-  const floorSource = cur.floor != null
+  const floor = seen?.floor ?? cur.floor ?? recordedFloor ?? estimateFloor(a.dateBegin);
+  const floorSource = seen ? 'verified' : cur.floor != null
     ? (cur.floorVerified ? 'verified' : 'curated')
     : recordedFloor != null ? (a.gallery.status === 'current' ? 'moma-current' : 'moma-last-known') : 'estimated';
   return {
@@ -133,7 +144,7 @@ function toPoolArtwork(a, cur = {}) {
     description: a.description,
     floor,
     floorSource,
-    gallery: cur.gallery ?? (a.gallery?.room ? `${a.gallery.room}${a.gallery.name ? ', ' + a.gallery.name : ''}` : null),
+    gallery: seen ? seen.gallery : cur.gallery ?? (a.gallery?.room ? `${a.gallery.room}${a.gallery.name ? ', ' + a.gallery.name : ''}` : null),
     factCard: cur.factCard ?? null,
     tags: {
       themes: cur.themes ?? pick(THEMES, text),
@@ -199,6 +210,13 @@ if (!ALL) for (const a of [...all].sort((x, y) => y.exhibitionCount - x.exhibiti
   famousCount++;
 }
 
+// Optional: route only to works whose location the team has checked (needs enough of them).
+const verifiedCount = pool.filter((p) => p.floorSource === 'verified').length;
+if (curated.onlyVerifiedLocations) {
+  if (verifiedCount >= 12) pool.splice(0, pool.length, ...pool.filter((p) => p.floorSource === 'verified'));
+  else console.warn(`onlyVerifiedLocations is on, but only ${verifiedCount} works have a checked location (need 12); using all works.`);
+}
+
 const usedEx = new Set(pool.flatMap((p) => p.exhibitionIds));
 const exOut = exhibitions.filter((e) => usedEx.has(e.id)).map(({ id, title, dates, objectCount }) => ({ id, title, dates, objectCount }));
 
@@ -211,7 +229,7 @@ await fs.writeFile(path.join(ROOT, 'src/data/pool.json'), JSON.stringify(out));
 
 const count = (f) => Object.entries(pool.reduce((m, p) => ((m[f(p)] = (m[f(p)] ?? 0) + 1), m), {}));
 famousCount = pool.filter((p) => p.famous).length;
-console.log(`Pool: ${pool.length} works (${pool.filter((p) => p.curated).length} curated, ${famousCount} famous), ${exOut.length} exhibitions`);
+console.log(`Pool: ${pool.length} works (${pool.filter((p) => p.curated).length} curated, ${famousCount} famous, ${verifiedCount} with a checked location), ${exOut.length} exhibitions`);
 console.log('  artists by gender:', count((p) => p.artists[0]?.gender ?? 'unknown').map(([k, v]) => `${k} ${v}`).join(', '));
 console.log('  by class:', count((p) => p.classification).map(([k, v]) => `${k} ${v}`).join(', '));
 console.log('  by floor:', count((p) => `${p.floor}/${p.floorSource}`).map(([k, v]) => `${k} ${v}`).join(', '));

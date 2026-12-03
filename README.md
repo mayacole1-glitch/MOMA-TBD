@@ -78,17 +78,19 @@ npm run moma:pool               # route pool → src/data/pool.json (what the ap
 - `pool` includes every route-suitable on-view work (~1,485: paintings, photographs, sculpture, design, architecture, drawings, prints, film/video) with descriptive tags and a shape style (`"poolSize": "all"` in `data/curated.json`; set a number for a smaller sample).
 - Routes: Claude sees the top 30 candidates, balanced so no gender or nationality dominates, and is asked to keep the route varied; the fallback enforces at most ~60% one gender and at most 3 works from one nationality.
 - **Curate in `data/curated.json`:** works listed there are always in the pool and override everything (floor, gallery, fact card, tags, colors, shape style). Re-run `npm run moma:pool` after editing.
-- **Floors:** the API's gallery records are out of date, so each work has a `floorSource`: `verified` (yours), `moma-last-known`, or `estimated` (from MoMA's chronological layout: floor 5 ≈ 1880s–1940s, 4 ≈ 1940s–70s, 2 ≈ 1970s–now). Verify floors for anything used in the demo.
+- **Locations:** MoMA's API doesn't say where a work hangs today (`currentLocation` is empty, even for *The Starry Night*), and its gallery records are old. So each work has a `floorSource`: `verified`, `moma-last-known` or `estimated` (from MoMA's chronological layout: floor 5 ≈ 1880s–1940s, 4 ≈ 1940s–70s, 2 ≈ 1970s–now). The app only states a floor as fact when it's verified.
+  - **Team location sheet:** `npm run moma:locations` writes `data/locations.csv` (one row per work, famous works first). Fill in `floor` and `gallery` (plus who checked and when) for works you've checked on moma.org, on the gallery map or in person, then run `npm run moma:pool`. Filled rows become verified, and the station screen shows "Floor 5, gallery 502". Re-running the sheet command keeps your entries.
+  - Set `"onlyVerifiedLocations": true` in `data/curated.json` to route only to checked works (needs at least 12).
 - **Documented connections** (solid lines) come from `src/data/connections.json` (human-reviewed) or from two works sharing a MoMA exhibition. Nothing generated.
-- **Images are not licensed** for publication (MoMA terms), so the app doesn't display them. Metadata is CC0; we credit MoMA and note it's been modified.
+- **Images:** the app shows one artwork image, Kandinsky's *Panel for Edwin R. Campbell No. 2* (1914, public domain), in "Find something unexpected" (`public/art/unexpected-kandinsky.jpg`). Its title is hidden until the visitor answers. Metadata is CC0; we credit MoMA and note it's been modified.
 
 ## Route engine (`src/lib/route/`)
 
 answers → profile (themes, style, color, wish word, drawings) → score all pool works → top 30 candidates → Claude picks 5–12, writes reasons (validated: real ids, floor order, ≤1 famous, no repeated artist) → on any failure, timeout (8 s) or demo mode, a deterministic diverse route.
 
-The six Tuning In questions live in `src/lib/route/questions.ts` (final wording). Each declares which `signals` it feeds, so wording changes need no engine changes. "Pick a theme" gives chosen themes a strong pull; "Open to anything" makes picks more surprising.
+The six Tuning In questions live in `src/lib/route/questions.ts` (final wording). Every question must be answered except "Express yourself" (a selfie), which can be skipped. Each declares which `signals` it feeds, so wording changes need no engine changes. "Pick a theme" gives chosen themes a strong pull; "Open to anything" makes picks more surprising.
 
-**Privacy:** sounds are analyzed on the phone (loudness, pitch, steadiness); the recording is never uploaded. Face and pose photos are shrunk, sent once to Claude for the route, and not stored. Claude is told to describe only the mood or gesture, never the person's appearance or identity. Show visitors a one-line notice before the camera step. `src/lib/route/samples.ts` has three test visitors.
+**Privacy:** the selfie is taken in the page with the front camera (or the phone's camera app as a fallback), shrunk to 384 px, sent once to Claude for the route, and not stored. Claude is told to read only the mood, never the person's appearance or identity, and never to mention the photo. Show visitors a one-line notice before the camera step. `src/lib/route/samples.ts` has three test visitors.
 
 ## Laser files (`src/lib/laser/`)
 

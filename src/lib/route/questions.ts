@@ -23,6 +23,10 @@ export interface Question {
   kind: 'color' | 'text' | 'drawing' | 'trace' | 'express' | 'themes';
   signals: Signal[];
   options?: { id: string; label: string }[];
+  /** Only "Express yourself" can be skipped; every other question needs an answer. */
+  skippable?: boolean;
+  /** Artwork shown with the question (its title stays hidden until they answer). */
+  artwork?: { src: string; title: string; artist: string; date: string; momaUrl: string };
 }
 
 /** Themes a visitor can pick in the last question. ids match artwork theme tags. */
@@ -71,19 +75,27 @@ export const QUESTIONS: Question[] = [
   {
     id: 'unexpected',
     title: 'Find something unexpected',
-    prompt: 'What do you see hiding in this image?',
-    action: 'Rotate an abstract image, tap or trace what catches your eye, and name it — or say “I just like the shapes”.',
+    prompt: 'What do you see in this image?',
+    action: 'Turn the image any way you like and name what you see — or say “I just like the shapes”.',
     kind: 'trace',
-    signals: ['image', 'themes', 'style'],
+    signals: ['themes', 'style'],
     options: [{ id: 'shapes', label: 'I just like the shapes' }],
+    artwork: {
+      src: 'art/unexpected-kandinsky.jpg',
+      title: 'Panel for Edwin R. Campbell No. 2',
+      artist: 'Vasily Kandinsky',
+      date: '1914',
+      momaUrl: 'https://www.moma.org/collection/works/79450',
+    },
   },
   {
     id: 'expression',
     title: 'Express yourself',
-    prompt: 'If your mood were a pose, a face, or a sound, what would it be?',
-    action: 'Strike a pose, make a face, or record a sound. Or pose a digital figure, or skip.',
+    prompt: 'Take a selfie that shows how you feel right now.',
+    action: 'Make a face, strike a pose, or just smile. The photo is only used to build your route and is never stored. You can skip this one.',
     kind: 'express',
-    signals: ['image', 'sound', 'themes', 'style'],
+    signals: ['image', 'themes', 'style'],
+    skippable: true,
   },
   {
     id: 'focus',

@@ -88,15 +88,21 @@ export function buildRouteRequest(answers: CalibrationAnswers, profile: Profile,
   const lines = ['VISITOR ANSWERS'];
   for (const q of QUESTIONS) {
     const a = answers[q.id];
-    const t = !a || a.skipped ? '(skipped)' : answerText(a) || (a.image ? '(drawing attached)' : '(no text)');
-    lines.push(`- ${q.prompt} → ${t}${a?.color ? ` [${a.color.hex}]` : ''}`);
+    const t = !a || a.skipped ? '(skipped)' : answerText(a) || (a.image ? (a.mode === 'selfie' ? '(selfie attached)' : '(drawing attached)') : '(no text)');
+    const art = q.artwork && a && !a.skipped
+      ? ` [they were looking at an abstract painting${a.rotation ? `, turned ${a.rotation}°` : ''}; this is what they saw in it]`
+      : '';
+    lines.push(`- ${q.prompt} → ${t}${a?.color ? ` [${a.color.hex}]` : ''}${art}`);
   }
   blocks.push({ type: 'text', text: lines.join('\n') });
   for (const img of profile.images) {
     const b = imageBlock(img.dataUrl);
     if (!b) continue;
     const q = QUESTIONS.find((x) => x.id === img.questionId);
-    const what = answers[img.questionId]?.mode ? `their ${answers[img.questionId].mode}` : 'their drawing or tracing';
+    const mode = answers[img.questionId]?.mode;
+    const what = mode === 'selfie'
+      ? 'a selfie showing their mood. Read only the mood and energy (calm, playful, tired, excited…). Never describe, identify or guess anything about the person themselves (age, gender, ethnicity, appearance), and never mention the photo in your text'
+      : mode ? `their ${mode}` : 'their drawing';
     blocks.push({ type: 'text', text: `Image for “${q?.title ?? img.questionId}”: ${what}.` }, b);
   }
   const sound = Object.values(answers).find((a) => a.sound)?.sound;

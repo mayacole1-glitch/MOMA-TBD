@@ -4,5 +4,7 @@
   "maxPerClassification": 14,
   "works": [],
   "exclude": [],
-  "_poolSize": "'all' = every route-suitable on-view work; or a number for a smaller, diverse sample"
+  "_poolSize": "'all' = every route-suitable on-view work; or a number for a smaller, diverse sample",
+  "onlyVerifiedLocations": false,
+  "_onlyVerifiedLocations": "true = routes only use works whose floor/gallery is filled in data/locations.csv (needs at least 12)"
 }
