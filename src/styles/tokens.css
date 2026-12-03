@@ -1,13 +1,13 @@
 :root {
   /* Palette */
-  --acid: #e4ff3a;
-  --pink: #ff3ea5;
+  --acid: #a9c2ff; /* the kit's periwinkle accent (name kept from the first palette) */
+  --pink: #cfdaff;
   --cobalt: #1f3bff;
   --red: #ff2a1f;
-  --black: #0a0a0a;
+  --black: #030306;
   --white: #ffffff;
-  --grey-700: #2a2a2a;
-  --grey-400: #8a8a8a; /* on black: 6.0:1 (AA) */
+  --grey-700: rgba(236, 239, 246, .12);
+  --grey-400: rgba(236, 239, 246, .62);
 
   /* Brushed aluminum, used for card previews */
   --silver: linear-gradient(135deg, #f4f4f2 0%, #c9cbcc 22%, #eef0f0 45%, #aeb1b3 70%, #e3e5e5 100%);
@@ -15,6 +15,7 @@
   /* Type */
   --font-display: 'Michroma', 'Eurostile', 'Avenir Next', system-ui, sans-serif; /* titles */
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-label: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; /* small labels, terminal panels */
   --fs-xs: 0.8125rem;
   --fs-sm: 0.9375rem;
   --fs-md: 1.0625rem;

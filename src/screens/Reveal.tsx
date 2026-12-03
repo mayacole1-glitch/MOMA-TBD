@@ -44,11 +44,11 @@ export function Reveal() {
   if (!designed || !files) {
     return (
       <>
-        <span className="eyebrow">Blind box</span>
-        <h2>Your shape is inside.</h2>
+        <p className="it-eyebrow">blind box</p>
+        <h2 className="it-heading it-heading--sm it-chrome-text" style={{ marginBottom: 22 }}>Your shape is inside.</h2>
         <button
-          className="btn btn--pink"
-          style={{ minHeight: 160, fontSize: 'var(--fs-lg)', borderRadius: 'var(--radius)' }}
+          className="it-option is-selected"
+          style={{ width: '100%', height: 180, fontSize: 15 }}
           onClick={open}
           disabled={opening}
           aria-busy={opening}

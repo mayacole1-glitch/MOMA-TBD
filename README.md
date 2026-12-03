@@ -87,6 +87,15 @@ npm run moma:pool               # route pool → src/data/pool.json (what the ap
 
 The first visit downloads about 230 KB (compressed): the app, React, and the artwork pool as separate, cacheable files. The pool ships in a compact form (`build-pool.mjs` drops fields the app can rebuild) and is parsed as JSON. The keychain/laser screens (reveal, export, admin) load only when opened, and web fonts no longer block the first paint.
 
+## Look and feel
+
+The app uses the team's Invisible Thread style kit:
+- `src/styles/invisible-thread.css` is the kit, unchanged (classes prefixed `it-`: chrome button, glass cards, terminal panels, choices, sliders, animations).
+- `index.html` holds the kit's inline SVG gradients and icons; `src/components/Sky.tsx` has the starfield and an `<Icon name="sparkle" />` helper; `src/lib/starfield.ts` has the mood-colour helpers.
+- Fonts are set in `src/styles/tokens.css`: Michroma for titles, Inter for body, the system monospace for labels.
+- The end of `src/styles/global.css` ("Theme") restyles the app's older shared classes (`.btn`, `.panel`, `.eyebrow`) to match, so screens that haven't been rebuilt (reveal result, export, admin) pick up the look too.
+- Tuning In is one question per screen (`src/screens/Calibrate.tsx`), with the progress stars at the top.
+
 ## Start screen
 
 `src/screens/Home.tsx` shows the chrome shooting star on a starry sky. The star is real 3D, built in code by `src/components/ChromeStar3D.tsx` (three.js): the outline in `chromeStarShape.ts` is inflated into a smooth solid that is identical on both sides, in mirror chrome reflecting a small studio of white, blue and violet light strips. It swings and spins on a 6 s loop. three.js is in its own chunk and loads after the screen appears; until then, and on phones without WebGL, the PNG version (`public/art/chrome-star.webp`) with CSS animation is shown. To change the shape, edit the outline points; to change the look, edit the light panels in `studio()`.

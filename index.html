@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0A0A0A" />
+    <meta name="theme-color" content="#030306" />
     <title>Invisible Thread</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2l3.5 10.5H30l-8.5 6.2 3.3 10.3L16 22.8 7.2 29l3.3-10.3L2 12.5h10.5z' fill='%23E4FF3A'/></svg>" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -12,6 +12,59 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Michroma&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   </head>
   <body>
+    <!-- Shared chrome gradients, glow filters and icons (style kit). Must stay inline. -->
+    <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+      <defs>
+        <!-- Chrome, vertical: small stars and ticks -->
+        <linearGradient id="it-chrome-v" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff"/><stop offset=".2" stop-color="#e8efff"/><stop offset=".42" stop-color="#8ea3cf"/><stop offset=".5" stop-color="#161c34"/><stop offset=".55" stop-color="#2c3145"/><stop offset=".66" stop-color="#e9e0d0"/><stop offset=".82" stop-color="#ffffff"/><stop offset="1" stop-color="#b4c0da"/>
+        </linearGradient>
+        <!-- Chrome, diagonal: the ring on the keepsake card -->
+        <linearGradient id="it-chrome-d" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="#dfe8ff"/><stop offset=".4" stop-color="#7f93c2"/><stop offset=".47" stop-color="#121729"/><stop offset=".53" stop-color="#3a3f53"/><stop offset=".66" stop-color="#efe6d6"/><stop offset=".8" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb0d4"/>
+        </linearGradient>
+        <!-- Liquid metal: hero flare blades and the chrome sun -->
+        <linearGradient id="it-liquid" x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0" stop-color="#ffffff"/><stop offset=".16" stop-color="#cfd7ee"/><stop offset=".36" stop-color="#3b4258"/><stop offset=".5" stop-color="#0b0e18"/><stop offset=".68" stop-color="#8d94ab"/><stop offset=".84" stop-color="#f3f5fb"/><stop offset="1" stop-color="#5d6479"/>
+        </linearGradient>
+        <!-- Accent line colour (progress and route lines) -->
+        <linearGradient id="it-iri" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#a9c2ff"/><stop offset="1" stop-color="#a9c2ff"/>
+        </linearGradient>
+        <!-- Pink-to-blue tint laid over chrome -->
+        <radialGradient id="it-tint" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#ffd1f0" stop-opacity=".9"/><stop offset=".45" stop-color="#a7c8ff" stop-opacity=".45"/><stop offset="1" stop-color="#a7c8ff" stop-opacity="0"/>
+        </radialGradient>
+        <!-- Indigo halo behind hero objects -->
+        <radialGradient id="it-halo">
+          <stop offset="0" stop-color="#7d8cff" stop-opacity=".45"/><stop offset="1" stop-color="#7d8cff" stop-opacity="0"/>
+        </radialGradient>
+        <!-- Lines that fade out at both ends -->
+        <linearGradient id="it-fade-h" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="it-fade-v" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+        </linearGradient>
+        <!-- Filters -->
+        <filter id="it-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>
+        <filter id="it-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+    
+      <!-- Icons. All use a 24 x 24 box. Filled icons take `fill`, line icons take
+           `stroke="currentColor"` from the <svg> that uses them. -->
+      <symbol id="it-sparkle" viewBox="0 0 24 24"><path d="M12 0C12.8 7 17 11.2 24 12C17 12.8 12.8 17 12 24C11.2 17 7 12.8 0 12C7 11.2 11.2 7 12 0Z"/></symbol>
+      <symbol id="it-square" viewBox="0 0 24 24"><path d="M8.5 4H15.5Q20 4 20 8.5V15.5Q20 20 15.5 20H8.5Q4 20 4 15.5V8.5Q4 4 8.5 4Z"/></symbol>
+      <symbol id="it-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="it-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="it-arrow-right" viewBox="0 0 24 24"><path d="M5 12H19M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="it-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+      <symbol id="it-map" viewBox="0 0 24 24"><path d="M2 9L12 4L22 9L12 14ZM2 15L12 20L22 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="it-face" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 10h.01M15 10h.01M8.5 14.5c2 2 5 2 7 0" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="it-sound" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="it-skip" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="it-reticle" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="#cfe6ff" stroke-opacity=".5" stroke-dasharray="2 6"/><circle cx="36" cy="36" r="16" fill="none" stroke="#cfe6ff" stroke-opacity=".35"/><path d="M36 0V14M36 58V72M0 36H14M58 36H72" stroke="#cfe6ff" stroke-opacity=".7"/></symbol>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

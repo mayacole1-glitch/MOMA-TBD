@@ -1,31 +1,10 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Sky } from '../components/Sky';
 import { href } from '../lib/router';
 import { useActiveSession, resumePath } from '../lib/session';
 
 // The real 3D star (three.js) loads after the screen is up; the PNG shows until then.
 const ChromeStar3D = lazy(() => import('../components/ChromeStar3D'));
-
-/** Small deterministic random, so the sky is the same on every visit. */
-function rng(seed: number) {
-  return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-}
-
-/** Starfield with a few faint constellation lines, drawn once as SVG. */
-function Sky() {
-  const { stars, lines } = useMemo(() => {
-    const r = rng(7);
-    const stars = Array.from({ length: 110 }, () => ({ x: r() * 100, y: r() * 100, s: 0.08 + r() * 0.22, o: 0.25 + r() * 0.6, d: r() * 6 }));
-    const anchors = stars.filter((s) => s.s > 0.2).slice(0, 14);
-    const lines = anchors.slice(1).filter((_, i) => i % 2 === 0).map((b, i) => ({ a: anchors[i * 2], b }));
-    return { stars, lines };
-  }, []);
-  return (
-    <svg className="splash__sky" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden>
-      {lines.map((l, i) => <line key={i} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} stroke="#fff" strokeOpacity="0.07" strokeWidth="0.08" />)}
-      {stars.map((s, i) => <circle key={i} className={i % 5 === 0 ? 'splash__twinkle' : undefined} style={{ animationDelay: `${s.d}s` }} cx={s.x} cy={s.y} r={s.s} fill="#fff" opacity={s.o} />)}
-    </svg>
-  );
-}
 
 const Sparkle = ({ className }: { className: string }) => (
   <svg className={`splash__sparkle ${className}`} viewBox="0 0 24 24" aria-hidden>
@@ -73,7 +52,7 @@ export function Home() {
         <Sparkle className="splash__sparkle--c" />
         <Sparkle className="splash__sparkle--d" />
       </div>
-      <h1 className="splash__title">Invisible<br />Thread</h1>
+      <h1 className="splash__title it-chrome-text">Invisible<br />Thread</h1>
       <span className="splash__cta">{session ? `tap to continue · card ${session.cardId}` : 'tap to begin'}</span>
     </a>
   );

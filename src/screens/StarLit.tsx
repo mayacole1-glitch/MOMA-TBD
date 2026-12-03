@@ -32,15 +32,15 @@ export function StarLit({ stationId }: { stationId: string }) {
 
   // Animated extras drawn over the engraved card: the line in, a flash, a glow ring.
   const overlay = skipped ? c.preview.join('') : [
-    prev ? `<line class="lit-line" x1="${prev.at[0]}" y1="${prev.at[1]}" x2="${star.at[0]}" y2="${star.at[1]}" pathLength="1" stroke="#E4FF3A" stroke-width="0.5" stroke-linecap="round"/>` : '',
-    `<circle class="lit-glow" cx="${star.at[0]}" cy="${star.at[1]}" r="${star.r * 1.6}" fill="#E4FF3A"/>`,
-    `<circle class="lit-ring" cx="${star.at[0]}" cy="${star.at[1]}" r="${star.r * 1.2}" fill="none" stroke="#E4FF3A" stroke-width="0.35"/>`,
+    prev ? `<line class="lit-line" x1="${prev.at[0]}" y1="${prev.at[1]}" x2="${star.at[0]}" y2="${star.at[1]}" pathLength="1" stroke="#a9c2ff" stroke-width="0.5" stroke-linecap="round"/>` : '',
+    `<circle class="lit-glow" cx="${star.at[0]}" cy="${star.at[1]}" r="${star.r * 1.6}" fill="#a9c2ff"/>`,
+    `<circle class="lit-ring" cx="${star.at[0]}" cy="${star.at[1]}" r="${star.r * 1.2}" fill="none" stroke="#a9c2ff" stroke-width="0.35"/>`,
     c.preview.join(''),
   ].join('');
 
   return (
     <div className="lit">
-      <span className="eyebrow lit-fade" style={{ animationDelay: '0.2s' }}>
+      <span className="it-eyebrow lit-fade" style={{ animationDelay: '0.2s', display: 'block' }}>
         {skipped ? 'Skipped · a dark star stays on your card' : `Star ${done} of ${route.length} lit`}
       </span>
       <div className="card-preview lit-card">
@@ -49,9 +49,9 @@ export function StarLit({ stationId }: { stationId: string }) {
 
       {next && way ? (
         <section className="panel lit-fade" style={{ animationDelay: '1.1s' }} aria-live="polite">
-          <span className="eyebrow">Next stop</span>
-          <h2 style={{ margin: '0.2em 0' }}>{way.headline}</h2>
-          <p style={{ margin: 0 }}>{way.detail}</p>
+          <p className="it-label" style={{ color: '#bccbff' }}>NEXT STOP</p>
+          <h2 className="it-chrome-text" style={{ margin: '0.35em 0', fontSize: 'clamp(1.25rem, 5.8vw, 1.6rem)' }}>{way.headline}</h2>
+          <p className="it-body">{way.detail}</p>
           <p className="muted" style={{ margin: 'var(--space-2) 0 0' }}>
             <strong>{next.title}</strong> · {next.artist}
           </p>
@@ -67,8 +67,8 @@ export function StarLit({ stationId }: { stationId: string }) {
       )}
 
       <div className="stack lit-fade" style={{ animationDelay: '1.3s', marginTop: 'var(--space-4)' }}>
-        {next && <a className="btn btn--primary" href={href(`/station/${next.id}`)}>I’m there — show me the work</a>}
-        {done >= REVEAL_THRESHOLD && <a className={`btn ${next ? 'btn--ghost' : 'btn--pink'}`} href={href('/reveal')}>Open your blind box</a>}
+        {next && <a className="it-btn-chrome" href={href(`/station/${next.id}`)}>I’m there · show me the work</a>}
+        {done >= REVEAL_THRESHOLD && <a className={next ? 'btn btn--ghost' : 'it-btn-chrome'} href={href('/reveal')}>Open your blind box</a>}
         <a className="btn btn--ghost" href={href('/route')}>See my whole route</a>
       </div>
     </div>
