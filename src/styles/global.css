@@ -214,6 +214,8 @@ pre.json {
     radial-gradient(ellipse 2.5% 50% at center, rgba(255,255,255,.85), transparent 100%);
   animation: splash-flare 6s ease-in-out infinite;
 }
+.splash__gl-wrap { position: absolute; inset: -12%; filter: drop-shadow(0 0 22px rgba(160,165,255,.5)); }
+.splash__gl, .splash__gl canvas { width: 100%; height: 100%; display: block; }
 .splash__sparkle { position: absolute; filter: drop-shadow(0 0 6px rgba(255,255,255,.8)); animation: splash-twinkle 3.2s ease-in-out infinite; }
 .splash__sparkle--a { width: 13%; left: 4%; top: 10%; }
 .splash__sparkle--b { width: 6%; left: 19%; top: 24%; animation-delay: 1.1s; }

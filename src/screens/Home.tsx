@@ -1,6 +1,9 @@
-import { useMemo } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { href } from '../lib/router';
 import { useActiveSession, resumePath } from '../lib/session';
+
+// The real 3D star (three.js) loads after the screen is up; the PNG shows until then.
+const ChromeStar3D = lazy(() => import('../components/ChromeStar3D'));
 
 /** Small deterministic random, so the sky is the same on every visit. */
 function rng(seed: number) {
@@ -40,11 +43,16 @@ export function Home() {
   const session = useActiveSession();
   const to = session ? href(resumePath(session)) : href('/card/demo-' + Math.random().toString(36).slice(2, 7));
   const star = `${import.meta.env.BASE_URL}art/chrome-star.webp`;
+  const [mode, setMode] = useState<'png' | 'loading' | '3d'>('png');
+  useEffect(() => { const t = setTimeout(() => setMode((m) => (m === 'png' ? 'loading' : m)), 300); return () => clearTimeout(t); }, []);
+  const onReady = useCallback(() => setMode('3d'), []);
+  const onFail = useCallback(() => setMode('png'), []);
   return (
     <a className="splash" href={to} aria-label={session ? `Invisible Thread. Tap to continue with card ${session.cardId}` : 'Invisible Thread. Tap to begin'}>
       <Sky />
       <div className="splash__emblem">
         <div className="splash__halo" />
+        {mode !== '3d' && (
         <div className="splash__star">
           <img src={star} alt="" width={800} height={800} />
           {/* A small light that travels over the star and brightens only its own highlights. */}
@@ -54,6 +62,12 @@ export function Home() {
             <span key={i} className="splash__flare" style={{ left: `${x}%`, top: `${y}%`, width: `${size}%`, animationDelay: `${delay}s` }} />
           ))}
         </div>
+        )}
+        {mode !== 'png' && (
+          <div className="splash__gl-wrap" style={{ opacity: mode === '3d' ? 1 : 0 }}>
+            <Suspense fallback={null}><ChromeStar3D onReady={onReady} onFail={onFail} /></Suspense>
+          </div>
+        )}
         <Sparkle className="splash__sparkle--a" />
         <Sparkle className="splash__sparkle--b" />
         <Sparkle className="splash__sparkle--c" />
