@@ -89,7 +89,9 @@ The first visit downloads about 230 KB (compressed): the app, React, and the art
 
 ## Start screen
 
-`src/screens/Home.tsx` shows the chrome shooting star on a starry sky. The star is a real 3D model (`public/art/chrome-star.glb`, 284 KB, meshopt-compressed) drawn with three.js in `src/components/ChromeStar3D.tsx`: mirror chrome reflecting a generated studio environment, swinging and spinning on a 6 s loop. three.js (163 KB compressed) is in its own chunk and loads after the screen appears; until then, and on phones without WebGL, the PNG version (`chrome-star.webp`) with CSS animation is shown. To replace the model, optimise a new `.glb` with `npx @gltf-transform/cli` (weld, simplify, resize, webp, meshopt) and save it under the same name.
+`src/screens/Home.tsx` shows the chrome shooting star on a starry sky. The star is real 3D, built in code by `src/components/ChromeStar3D.tsx` (three.js): the outline in `chromeStarShape.ts` is inflated into a smooth solid that is identical on both sides, in mirror chrome reflecting a small studio of white, blue and violet light strips. It swings and spins on a 6 s loop. three.js is in its own chunk and loads after the screen appears; until then, and on phones without WebGL, the PNG version (`public/art/chrome-star.webp`) with CSS animation is shown. To change the shape, edit the outline points; to change the look, edit the light panels in `studio()`.
+
+Titles use Michroma (`--font-display` in `tokens.css`); body text uses Inter.
 
 ## Route engine (`src/lib/route/`)
 

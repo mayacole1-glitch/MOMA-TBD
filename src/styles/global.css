@@ -22,14 +22,15 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 400; /* Michroma has one weight, and it is wide: sizes below are smaller to fit */
+  overflow-wrap: anywhere;
   line-height: 0.95;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   margin: 0 0 var(--space-4);
 }
-h1 { font-size: var(--fs-2xl); }
-h2 { font-size: var(--fs-xl); }
-h3 { font-size: var(--fs-lg); line-height: 1.1; }
+h1 { font-size: clamp(1.9rem, 9vw, 3.2rem); }
+h2 { font-size: clamp(1.4rem, 6.2vw, 2.2rem); line-height: 1.2; }
+h3 { font-size: 1.1rem; line-height: 1.25; }
 
 p { margin: 0 0 var(--space-4); }
 
@@ -69,8 +70,8 @@ a { color: var(--acid); }
 }
 .topbar__brand {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: var(--fs-sm);
+  font-weight: 400;
+  font-size: 0.8rem;
   color: var(--white);
   text-decoration: none;
   letter-spacing: 0;
@@ -223,7 +224,7 @@ pre.json {
 .splash__sparkle--d { width: 5%; right: 20%; bottom: 7%; animation-delay: 1.9s; }
 .splash__title {
   margin: var(--space-5) 0 0; text-align: center; line-height: 1.12; letter-spacing: 0.01em;
-  font-family: 'Michroma', 'Eurostile', 'Avenir Next', var(--font-body); font-weight: 400; font-size: clamp(2rem, 9.5vw, 3rem);
+  font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 9.5vw, 3rem);
   background: linear-gradient(180deg, #ffffff 0%, #dfe1ee 30%, #9da1b8 52%, #e6e8f4 70%, #b9bdd3 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 0 14px rgba(170,175,255,.35));
