@@ -13,6 +13,7 @@ export type RouteName =
   | 'station'
   | 'lit'
   | 'thread'
+  | 'tap'
   | 'map'
   | 'constellation'
   | 'log'
@@ -38,6 +39,7 @@ const PATTERNS: Array<[RouteName, RegExp, string[]]> = [
   ['lit', /^\/lit\/([^/]+)\/?$/, ['stationId']],
   ['map', /^\/map\/([^/]+)\/?$/, ['stationId']],
   ['thread', /^\/thread\/?$/, []],
+  ['tap', /^\/tap\/?$/, []],
   ['constellation', /^\/constellation\/?$/, []],
   ['log', /^\/log\/?$/, []],
   ['reveal', /^\/reveal\/?$/, []],

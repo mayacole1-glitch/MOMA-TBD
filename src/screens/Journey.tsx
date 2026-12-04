@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STAR_OUTLINE } from '../components/chromeStarShape';
 import { drawShareCard, saveBlob, shareBlob } from '../lib/shareImage';
 import { BackButton, FloorStack, MONO, constellationPoints, pathThrough, routePoints, sparkle, swatch, Scanlines, TERMINAL } from '../components/ui';
 import { getArtwork } from '../lib/data';
@@ -31,7 +32,44 @@ export function Thread() {
         </div>
         <p className="eye" style={{ margin: 0 }}>{route.length} works · {about(route.length)}</p>
       </div>
-      <button className="cbtn" style={{ marginTop: 18 }} onClick={() => navigate('/route')}>See your route</button>
+      <button className="cbtn" style={{ marginTop: 18 }} onClick={() => navigate('/tap')}>Next</button>
+    </div>
+  );
+}
+
+const STAR_PATH = `M${STAR_OUTLINE.map(([x, y]) => `${x} ${-y}`).join('L')}Z`;
+
+/** How it works in the galleries: tap the card on the Zenith logo on each work's placard. */
+export function HowToTap() {
+  const session = useActiveSession();
+  if (!session?.route) return <NoCard />;
+  return (
+    <div className="scr" style={{ paddingTop: 100 }}>
+      <p className="eye">at each work</p>
+      <h2 className="qq">Tap your card against the Zenith logo on the placard.</h2>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg role="img" aria-label="A star card touching the Zenith logo on an artwork's placard" width="320" height="300" viewBox="0 0 320 300" style={{ overflow: 'visible' }}>
+          {/* the placard */}
+          <rect x="40" y="70" width="190" height="150" rx="10" fill="rgba(255,255,255,.05)" stroke="rgba(236,239,246,.3)" />
+          <path d="M58 98H150M58 116H120" stroke="#ECEFF6" strokeOpacity=".75" strokeWidth="3" strokeLinecap="round" />
+          <path d="M58 142H196M58 156H184M58 170H170" stroke="#ECEFF6" strokeOpacity=".28" strokeWidth="2" strokeLinecap="round" />
+          {/* the Zenith logo on it, sending out a signal */}
+          <g transform="translate(186 188)">
+            {[0, 1, 2].map((k) => <circle key={k} r="22" fill="none" stroke="#a9c2ff" strokeWidth="1.2" style={{ transformBox: 'fill-box', transformOrigin: 'center', animation: `ping 2.4s ${k * 0.8}s ease-out infinite` }} />)}
+            <circle r="22" fill="#0b0e1c" stroke="#a9c2ff" />
+            <path d={STAR_PATH} fill="url(#cV)" transform="scale(13)" />
+          </g>
+          {/* the visitor's star card, coming in to touch it */}
+          <g style={{ animation: 'tapIn 2.4s ease-in-out infinite' }}>
+            <g transform="translate(262 232) rotate(14)">
+              <path d={STAR_PATH} transform="scale(44)" fill="url(#cD)" stroke="#ffffff" strokeOpacity=".7" strokeWidth=".02" />
+              <circle cx="3.8" cy="-38" r="2.4" fill="#05060c" />
+            </g>
+          </g>
+        </svg>
+      </div>
+      <p style={{ margin: '0 0 22px', fontSize: 15, lineHeight: 1.5, color: 'rgba(236,239,246,.72)' }}>Each tap unlocks the story behind the piece and why it was chosen for you, and lights a star in your constellation.</p>
+      <button className="cbtn" onClick={() => navigate('/route')}>See your route</button>
     </div>
   );
 }
