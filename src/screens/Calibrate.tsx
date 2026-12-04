@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { DrawArea } from '../components/DrawArea';
 import { FIND_DOTS, FIND_SQUARES } from '../components/findField';
 import { Led, MONO, Scanlines, SPARKLE_24, StepBar, TERMINAL } from '../components/ui';
@@ -156,12 +156,33 @@ function Recorder({ sound, onSound }: { sound?: SoundFeatures; onSound: (s: Soun
   );
 }
 
-// The star map drawn over the selfie, placed on the framing oval (centre 157,100) of the 314 × 256 viewfinder.
-const FACE_STARS: [number, number, number][] = [
-  [157, 42, 2.2], [118, 78, 1.6], [196, 78, 1.6], [139, 88, 2], [175, 88, 2], [157, 110, 1.6],
-  [112, 112, 1.4], [202, 112, 1.4], [143, 128, 1.6], [171, 128, 1.6], [128, 142, 1.4], [186, 142, 1.4], [157, 160, 2.2],
-];
-const FACE_LINES = 'M157 42L118 78L112 112L128 142L157 160L186 142L202 112L196 78ZM118 78L139 88L157 110L175 88L196 78M139 88L175 88M157 110L143 128L171 128ZM143 128L128 142M171 128L186 142M157 42L139 88M157 42L175 88';
+// The star map drawn over the selfie. Every photo gets its own constellation: 4 to 10 stars
+// scattered inside the framing oval (centre 157,100) of the 314 × 256 viewfinder and joined
+// in one line. The photo itself seeds it, so a new picture always gives a new figure.
+function faceStars(image: string): { stars: [number, number, number][]; lines: string } {
+  let h = 2166136261;
+  for (let i = 0; i < image.length; i += 7) h = Math.imul(h ^ image.charCodeAt(i), 16777619);
+  const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  const n = 4 + Math.floor(rnd() * 7), gap = n > 7 ? 22 : 28;
+  const pts: [number, number][] = [];
+  for (let tries = 0; pts.length < n && tries < 600; tries++) {
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd());
+    const x = 157 + Math.cos(a) * d * 46, y = 100 + Math.sin(a) * d * 60;
+    if (pts.every(([px, py]) => Math.hypot(px - x, py - y) >= gap)) pts.push([Math.round(x), Math.round(y)]);
+  }
+  // Join them star to nearest star, starting from the top, so the line doesn't tangle.
+  const rest = [...pts].sort((p, q) => p[1] - q[1]), path = [rest.shift()!];
+  while (rest.length) {
+    const [cx, cy] = path[path.length - 1];
+    let best = 0;
+    rest.forEach(([x, y], i) => { if (Math.hypot(x - cx, y - cy) < Math.hypot(rest[best][0] - cx, rest[best][1] - cy)) best = i; });
+    path.push(rest.splice(best, 1)[0]);
+  }
+  return {
+    stars: path.map(([x, y], i) => [x, y, i === 0 || i === path.length - 1 ? 2.3 : 1.4 + rnd() * 0.7]),
+    lines: 'M' + path.map(([x, y]) => `${x} ${y}`).join('L'),
+  };
+}
 
 /** Selfie (07): a live front-camera preview; the shutter keeps one small square frame. */
 function FaceCam({ image, onImage }: { image?: string; onImage: (image: string | undefined) => void }) {
@@ -206,7 +227,8 @@ function FaceCam({ image, onImage }: { image?: string; onImage: (image: string |
   };
   const retake = () => { onImage(undefined); void open(); };
 
-  const label = image ? `FACE MAPPED · ${FACE_STARS.length} STARS` : state === 'live' ? 'FRONT CAM · LIVE' : state === 'failed' ? 'TAP TO OPEN CAMERA' : 'STARTING CAMERA';
+  const map = useMemo(() => (image ? faceStars(image) : null), [image]);
+  const label = map ? `FACE MAPPED · ${map.stars.length} STARS` : state === 'live' ? 'FRONT CAM · LIVE' : state === 'failed' ? 'TAP TO OPEN CAMERA' : 'STARTING CAMERA';
   const ring: CSSProperties = { position: 'absolute', left: '50%', bottom: 10, width: 60, height: 60, marginLeft: -30, padding: 0, borderRadius: '50%', border: '2px solid #ffffff', background: 'none', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', overflow: 'hidden', boxShadow: '0 0 18px rgba(170,195,255,.55)' };
   const dot = <span style={{ width: 46, height: 46, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%,#ffffff,#cfdcf5 60%,#8fa3cf)' }} />;
   return (
@@ -215,10 +237,10 @@ function FaceCam({ image, onImage }: { image?: string; onImage: (image: string |
       <svg aria-hidden width="314" height="256" viewBox="0 0 314 256" style={{ position: 'absolute', left: 0, top: 0 }}>
         <path d="M105 0V256M209 0V256M0 85H314M0 171H314" stroke="#cfe6ff" strokeOpacity=".1" />
         <path d="M10 30V10H30M284 10H304V30M304 226V246H284M30 246H10V226" fill="none" stroke="#e4f1ff" strokeWidth="1.6" />
-        {image && (
-          <g>
-            <path d={FACE_LINES} pathLength={1} fill="none" stroke="#dfeaff" strokeWidth="1" strokeOpacity=".85" strokeLinejoin="round" style={{ strokeDasharray: 1, animation: 'draw 1.6s .2s ease-out both' }} />
-            {FACE_STARS.map(([x, y, r], i) => (
+        {map && (
+          <g key={map.lines}>
+            <path d={map.lines} pathLength={1} fill="none" stroke="#dfeaff" strokeWidth="1" strokeOpacity=".85" strokeLinejoin="round" style={{ strokeDasharray: 1, animation: 'draw 1.6s .2s ease-out both' }} />
+            {map.stars.map(([x, y, r], i) => (
               <g key={i} style={{ animation: `enter .5s ${(0.15 + i * 0.09).toFixed(2)}s both` }}>
                 <circle cx={x} cy={y} r={r * 2.6} fill="#a9c2ff" fillOpacity=".28" />
                 <path d={`M${x} ${y - r * 2.4}L${x + r * 0.5} ${y - r * 0.5}L${x + r * 2.4} ${y}L${x + r * 0.5} ${y + r * 0.5}L${x} ${y + r * 2.4}L${x - r * 0.5} ${y + r * 0.5}L${x - r * 2.4} ${y}L${x - r * 0.5} ${y - r * 0.5}Z`} fill="#ffffff" />
