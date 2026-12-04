@@ -178,7 +178,7 @@ export function StarLit({ stationId }: { stationId: string }) {
   useEffect(() => {
     if (i < 0) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const t = setTimeout(() => (next ? setWhere(true) : navigate(to, { replace: true })), next ? (reduce ? 900 : 2300) : reduce ? 2200 : 3600);
+    const t = setTimeout(() => (next ? setWhere(true) : navigate(to, { replace: true })), next ? (reduce ? 2000 : 5000) : reduce ? 2200 : 3600);
     return () => clearTimeout(t);
   }, [i, to, next]);
   if (!session?.route || i < 0) return <NoCard />;
