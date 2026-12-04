@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
-import { BackButton, FloorStack, GREEK, MONO, constellationPoints, pathThrough, routePoints, sparkle, squarePath, swatch, Scanlines, TERMINAL } from '../components/ui';
+import { useEffect, useState } from 'react';
+import { drawShareCard, saveBlob, shareBlob } from '../lib/shareImage';
+import { BackButton, FloorStack, GREEK, MONO, constellationPoints, pathThrough, routePoints, sparkle, swatch, Scanlines, TERMINAL } from '../components/ui';
 import { getArtwork } from '../lib/data';
 import { FLOOR_CAPTION } from '../lib/floorplan';
 import { navigate } from '../lib/router';
@@ -118,7 +119,7 @@ export function StarLit({ stationId }: { stationId: string }) {
   const litPath = pts.filter((_, k) => route[k].status === 'completed');
   return (
     <div className="scr" style={{ paddingTop: 100 }} onClick={() => navigate(to, { replace: true })}>
-      <p className="eye">{GREEK[i]} · star {done} of {route.length}</p>
+      <p className="eye">star {done} of {route.length}</p>
       <h2 className="qq">Star lit.</h2>
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <FloorStack label="Map of your route with the stars you have found lit">
@@ -137,30 +138,58 @@ export function StarLit({ stationId }: { stationId: string }) {
 /** 19-constellation.html */
 export function Constellation() {
   const session = useActiveSession();
+  const [note, setNote] = useState('');
   if (!session?.route) return <NoCard />;
   const route = session.route;
   const pts = constellationPoints(route.length);
+  const titles = route.map((s) => getArtwork(s.artworkId)?.title ?? '');
+  const lit = route.map((s) => s.status === 'completed');
+  const visited = Math.max(0, ...route.map((s) => s.completedAt ?? 0)) || session.createdAt;
+  const date = new Date(visited).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const file = `my-constellation-${new Date(visited).toISOString().slice(0, 10)}.png`;
+  const picture = () => drawShareCard({ persona: session.persona, date, points: pts, titles, lit });
+  const save = async () => { saveBlob(await picture(), file); setNote('SAVED TO YOUR DOWNLOADS'); };
+  const share = async () => {
+    const blob = await picture();
+    if (!(await shareBlob(blob, file, `My constellation at MoMA, ${date}`))) { saveBlob(blob, file); setNote('SHARING ISN’T AVAILABLE IN THIS BROWSER · SAVED INSTEAD'); }
+  };
+  const W = 216, H = Math.round((W * 370) / 342);
   return (
     <div className="scr" style={{ paddingTop: 96 }}>
-      <h2 className="chr" style={{ margin: '10px 0 0', font: '700 34px/1.02 var(--font-display)', letterSpacing: '-.02em' }}>Your constellation</h2>
-      <div style={{ flex: 1, position: 'relative', marginTop: 10 }}>
-        <svg role="img" aria-label={`Constellation of the ${route.length} works`} width="334" height="362" viewBox="0 0 342 370" style={{ position: 'absolute', left: 0, top: 10 }}>
-          <path d={pathThrough(pts)} pathLength={1} fill="none" stroke="#ffffff" strokeOpacity=".8" strokeWidth="1" style={{ strokeDasharray: 1, animation: 'draw 3.2s .2s ease both' }} />
-          <path d={pts.map(([x, y], k) => squarePath(x, y, k === 0 || k === pts.length - 1 ? 11 : 8)).join('')} fill="#ffffff" style={{ filter: 'drop-shadow(0 0 4px #ffffff)' }} />
+      <h2 className="chr" style={{ margin: '10px 0 0', font: '700 34px/1.02 var(--font-display)', letterSpacing: '-.02em' }}>My Constellation</h2>
+      <p className="eye" style={{ marginTop: 10 }}>MoMA · {date}</p>
+      <div style={{ flex: 1, minHeight: H + 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg role="img" aria-label={`Constellation of the ${route.length} works`} width={W} height={H} viewBox="-8 -4 358 378" style={{ overflow: 'visible' }}>
+          <path d={pathThrough(pts)} pathLength={1} fill="none" stroke="#ffffff" strokeOpacity=".8" strokeWidth="1.4" style={{ strokeDasharray: 1, animation: 'draw 3.2s .2s ease both' }} />
+          {pts.map(([x, y], k) => {
+            const r = k === 0 || k === pts.length - 1 ? 17 : 13;
+            return (
+              <g key={k} style={{ animation: `enter .8s ${(0.4 + k * 0.18).toFixed(2)}s both` }}>
+                <circle cx={x} cy={y} r={r * 1.1} fill="#a9c2ff" fillOpacity=".2" />
+                <path d={sparkle(x, y, r)} fill="#ffffff" fillOpacity={lit[k] ? 1 : 0.4} />
+                <text x={x + r * 0.8} y={y - r * 0.6} fill="rgba(200,222,255,.85)" style={{ font: `500 15px ${MONO}` }}>{k + 1}</text>
+              </g>
+            );
+          })}
         </svg>
-        {route.map((s, k) => {
-          const [x, y] = pts[k], right = x > 200;
-          const full = (getArtwork(s.artworkId)?.title ?? '').toLowerCase(), title = full.length > 30 ? full.slice(0, 29).trimEnd() + '…' : full;
-          const sx = (x * 334) / 342, sy = (y * 362) / 370 + 10;
-          return (
-            // The outer span holds the position; the inner one fades in (the animation would cancel the transform).
-            <span key={s.artworkId} style={{ position: 'absolute', left: right ? sx - 18 : sx + 14, top: sy - 7, transform: right ? 'translate(-100%,0)' : 'none', whiteSpace: 'nowrap' }}>
-              <span style={{ display: 'block', font: `400 11px ${MONO}`, color: s.status === 'completed' ? 'rgba(236,239,246,.66)' : 'rgba(236,239,246,.34)', animation: `enter 1s ${(1 + k * 0.18).toFixed(2)}s both` }}>{GREEK[k]} {title}</span>
-            </span>
-          );
-        })}
       </div>
-      <div style={{ height: 18 }} />
+      <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 7 }}>
+        {titles.map((t, k) => (
+          <li key={k} style={{ display: 'flex', gap: 10, alignItems: 'baseline', animation: `enter .8s ${(1 + k * 0.12).toFixed(2)}s both` }}>
+            <span style={{ flex: 'none', font: `500 10px ${MONO}`, color: '#a9c2ff' }}>{String(k + 1).padStart(2, '0')}</span>
+            <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', font: '400 13px/1.3 var(--font-body)', color: lit[k] ? 'rgba(236,239,246,.88)' : 'rgba(236,239,246,.45)' }}>{t}</span>
+          </li>
+        ))}
+      </ol>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 18 }}>
+        <button className="gbtn" type="button" onClick={save} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>Save
+        </button>
+        <button className="gbtn" type="button" onClick={share} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 15V4M8 8l4-4 4 4M6 12v7h12v-7" /></svg>Share
+        </button>
+      </div>
+      <p className="eye" role="status" style={{ minHeight: 12, margin: '8px 0', textAlign: 'center', fontSize: 9 }}>{note}</p>
       <button className="cbtn" onClick={() => navigate('/log')}>Read your log</button>
     </div>
   );
