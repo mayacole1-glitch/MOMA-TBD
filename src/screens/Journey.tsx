@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { STAR_OUTLINE } from '../components/chromeStarShape';
 import { drawShareCard, saveBlob, shareBlob } from '../lib/shareImage';
 import { BackButton, FloorStack, MONO, constellationPoints, pathThrough, routePoints, sparkle, swatch, Scanlines, TERMINAL } from '../components/ui';
@@ -139,27 +139,54 @@ export function MapScreen({ stationId }: { stationId: string }) {
   );
 }
 
-/** 18-star-lit.html. Moves on by itself: to the next work, or to the constellation after the last star. */
+/** 18-star-lit.html. After the star lights, a pop-up points to the next work; after the last star it moves on to the constellation. */
 export function StarLit({ stationId }: { stationId: string }) {
   const session = useActiveSession();
   const route = session?.route ?? [];
   const i = route.findIndex((r) => r.artworkId === stationId);
   const next = route.slice(i + 1).find((s) => s.status === 'upcoming') ?? route.find((s) => s.status === 'upcoming');
   const to = next ? `/station/${next.artworkId}` : '/constellation';
+  // After the star lights: a pop-up says where the next work is (tap anywhere to close it and
+  // open that work). After the last star there is nothing to point to, so it moves on by itself.
+  const [where, setWhere] = useState(false);
   useEffect(() => {
     if (i < 0) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const t = setTimeout(() => navigate(to, { replace: true }), reduce ? 2200 : 3600);
+    const t = setTimeout(() => (next ? setWhere(true) : navigate(to, { replace: true })), next ? (reduce ? 900 : 2300) : reduce ? 2200 : 3600);
     return () => clearTimeout(t);
-  }, [i, to]);
+  }, [i, to, next]);
   if (!session?.route || i < 0) return <NoCard />;
 
+  const nextArt = next ? getArtwork(next.artworkId) : undefined;
+  const go = () => navigate(to, { replace: true });
   const pts = routePoints(route, getArtwork);
   const done = route.filter((s) => s.status === 'completed').length;
   const lit = route.map((s, k) => s.status === 'completed' && k !== i);
   const litPath = pts.filter((_, k) => route[k].status === 'completed');
   return (
-    <div className="scr" style={{ paddingTop: 100 }} onClick={() => navigate(to, { replace: true })}>
+    <>
+    {where && nextArt && (
+      <div role="dialog" aria-modal="true" aria-label="Where your next work is" onClick={go}
+        style={{ position: 'absolute', inset: 0, zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22, background: 'rgba(3,4,10,.72)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', animation: 'enter .35s both', cursor: 'pointer' }}>
+        <div style={{ width: '100%', boxSizing: 'border-box', padding: '24px 22px 22px', borderRadius: 24, border: '1px solid rgba(169,194,255,.4)', background: 'linear-gradient(180deg,rgba(22,27,52,.97),rgba(9,11,24,.98))', boxShadow: '0 30px 80px rgba(0,0,0,.7), 0 0 50px rgba(140,160,255,.18)', animation: 'rise .6s cubic-bezier(.2,.8,.2,1) both' }}>
+          <p style={{ margin: 0, font: `500 17px ${MONO}`, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a9c2ff' }}>Next star</p>
+          <h2 className="qq" style={{ fontSize: 30, marginTop: 10 }}>
+            {nextArt.floor == null ? 'Ask a guard where to find your next work.'
+              : nextArt.gallery ? <>Head to floor {nextArt.floor},<br />{/^\d/.test(nextArt.gallery) ? `gallery ${nextArt.gallery}` : nextArt.gallery}.</>
+              : <>Head to floor {nextArt.floor}.</>}
+          </h2>
+          <div style={{ display: 'flex', gap: 14, alignItems: 'center', margin: '20px 0 22px' }}>
+            <div style={{ flex: 'none', width: 64, height: 64, borderRadius: 12, ...swatch(nextArt), border: '1px solid rgba(255,255,255,.18)' }} />
+            <p style={{ margin: 0, minWidth: 0, fontSize: 14, lineHeight: 1.45, color: 'rgba(236,239,246,.8)' }}>
+              <span style={{ color: '#ECEFF6', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' } as CSSProperties}>{nextArt.title}</span>
+              {nextArt.artist.split(',')[0]}
+            </p>
+          </div>
+          <button className="cbtn" onClick={go}>I’m on my way</button>
+        </div>
+      </div>
+    )}
+    <div className="scr" style={{ paddingTop: 100 }} onClick={go}>
       <p className="eye">star {done} of {route.length}</p>
       <h2 className="qq">Star lit.</h2>
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -173,6 +200,7 @@ export function StarLit({ stationId }: { stationId: string }) {
       </div>
       <div style={{ height: 56 }} />
     </div>
+    </>
   );
 }
 
