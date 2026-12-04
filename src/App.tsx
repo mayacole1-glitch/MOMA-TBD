@@ -1,11 +1,15 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Layout } from './components/Layout';
 import { Stage } from './components/ui';
-import { useRoute } from './lib/router';
+import { isReader, listenTaps } from './lib/relay';
+import { navigate, useRoute } from './lib/router';
+import { useActiveSession } from './lib/session';
+import { lightNextStar } from './lib/tap';
 import { Calibrate } from './screens/Calibrate';
 import { Card } from './screens/Card';
 import { Home } from './screens/Home';
 import { NotFound } from './screens/NotFound';
+import { Reader } from './screens/Reader';
 import { Keepsake, Reveal } from './screens/Reveal';
 import { Constellation, Log, MapScreen, RouteMap, StarLit, Thread } from './screens/Journey';
 import { Station } from './screens/Station';
@@ -29,6 +33,7 @@ const TITLES: Record<string, string> = {
   reveal: 'Blind box',
   export: 'Export',
   admin: 'Admin',
+  reader: 'Reader',
   notFound: 'Not found',
 };
 
@@ -40,11 +45,23 @@ export function App() {
     window.scrollTo(0, 0);
   }, [route.name, route.path]);
 
+  // Two-phone demo: when the reader phone reads this card's star, light the next stop here.
+  const session = useActiveSession();
+  const listenFor = session?.route && !isReader() ? session.cardId : null;
+  useEffect(() => {
+    if (!listenFor) return;
+    return listenTaps(listenFor, () => { const to = lightNextStar(false); if (to) navigate(to); });
+  }, [listenFor]);
+
   // Staff and notice screens use the plain layout; everything else is a full design screen.
   let plain = false, screen;
   switch (route.name) {
     case 'home': screen = <Home />; break;
-    case 'card': screen = <Card cardId={route.params.cardId} />; plain = true; break;
+    case 'card':
+      if (isReader()) screen = <Reader cardId={route.params.cardId} />;
+      else { screen = <Card cardId={route.params.cardId} />; plain = true; }
+      break;
+    case 'reader': screen = <Reader />; break;
     case 'calibrate': screen = <Calibrate />; break;
     case 'thread': screen = <Thread />; break;
     case 'route': screen = <RouteMap />; break;

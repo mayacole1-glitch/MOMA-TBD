@@ -20,6 +20,7 @@ export type RouteName =
   | 'reveal'
   | 'export'
   | 'admin'
+  | 'reader'
   | 'notFound';
 
 export interface Route {
@@ -44,6 +45,7 @@ const PATTERNS: Array<[RouteName, RegExp, string[]]> = [
   ['reveal', /^\/reveal\/?$/, []],
   ['export', /^\/export\/?$/, []],
   ['admin', /^\/admin\/?$/, []],
+  ['reader', /^\/reader\/?$/, []],
 ];
 
 export function parseHash(hash: string): Route {

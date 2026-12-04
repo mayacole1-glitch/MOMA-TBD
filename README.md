@@ -42,6 +42,8 @@ https://mayacole1-glitch.github.io/MOMA-TBD/#/card/<cardId>
 
 The same tag drives the whole demo. The first tap opens the questions. Once the route exists, every tap lights the next star and plays the transition (standing in for a reader at each artwork); after the last star, a tap opens the blind box. Two reads within four seconds count as one tap.
 
+**Two-phone demo.** A second phone can play the NFC reader beside the artworks. Open `#/reader` on it once; from then on, when that phone reads a star (the same `#/card/<cardId>` link) it shows "Star read." and sends a tap to the visitor's phone, which lights the next star. The visitor's phone must have started its journey with the same card ID. The link between the phones is ntfy.sh, a public relay (`src/lib/relay.ts`); only the word "tap" is sent, on a channel named after the card ID. "Stop being the reader" turns the mode off.
+
 ## Deploy (GitHub Pages)
 
 1. Push to `main`. `.github/workflows/deploy.yml` builds and deploys.
