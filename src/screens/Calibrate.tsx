@@ -5,7 +5,7 @@ import { Led, MONO, Scanlines, SPARKLE_24, StepBar, TERMINAL } from '../componen
 import { analyzeSound, shrinkImage } from '../lib/media';
 import { navigate } from '../lib/router';
 import { generateRoute } from '../lib/route';
-import { getArtwork } from '../lib/data';
+import { artworks, getArtwork } from '../lib/data';
 import { pickFindWork } from '../lib/route/findWorks';
 import { FIND_OPTIONS, OPEN_TO_ANYTHING, QUESTIONS, THEME_OPTIONS, type Question } from '../lib/route/questions';
 import { updateActive, useActiveSession } from '../lib/session';
@@ -214,6 +214,12 @@ export function Calibrate() {
   const [answers, setAnswers] = useState<CalibrationAnswers>(session?.calibration ?? {});
   const [step, setStep] = useState(() => Math.min(session?.calibrationStep ?? 0, QUESTIONS.length - 1));
   const [busy, setBusy] = useState(false);
+  // MoMA works that fly past on the loading screen: picked and preloaded up front.
+  const [flyWorks] = useState(() => {
+    const pool = artworks.filter((w) => !!w.image);
+    return FLY.map(() => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  });
+  useEffect(() => { flyWorks.forEach((w) => { if (w?.image) new Image().src = w.image; }); }, [flyWorks]);
   // "What do you see hiding in this image?" shows a real MoMA work: a new one each time the
   // questions are started (a card that already answered keeps the work it was shown).
   const [findWork] = useState(() => (session?.calibration.unexpected?.artworkId ? getArtwork(session.calibration.unexpected.artworkId) : undefined) ?? pickFindWork());
@@ -282,7 +288,7 @@ export function Calibrate() {
           <div style={{ position: 'absolute', left: '50%', top: '56%', width: 0, height: 0 }}>
             {FLY.map((c, i) => (
               <div key={i} style={{ position: 'absolute', left: -95, top: -95, width: 190, height: 190, opacity: 0, transformOrigin: '50% 50%', animation: `fly 5.4s ${(-0.9 * i).toFixed(2)}s cubic-bezier(.3,.7,.2,1) infinite` }}>
-                <div style={{ width: 190, height: 190, boxSizing: 'border-box', borderRadius: 12, background: `radial-gradient(circle at 30% 28%,${c[0]} 0%,${c[1]} 38%,${c[2]} 100%)`, boxShadow: '0 10px 24px rgba(0,0,0,.55)', border: '1px solid rgba(255,255,255,.18)' }} />
+                <div style={{ width: 190, height: 190, boxSizing: 'border-box', borderRadius: 12, background: `${flyWorks[i]?.image ? `center/cover url(${flyWorks[i].image}),` : ''}radial-gradient(circle at 30% 28%,${c[0]} 0%,${c[1]} 38%,${c[2]} 100%)`, boxShadow: '0 10px 24px rgba(0,0,0,.55)', border: '1px solid rgba(255,255,255,.18)' }} />
               </div>
             ))}
           </div>

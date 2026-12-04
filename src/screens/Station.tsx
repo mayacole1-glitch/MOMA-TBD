@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackButton, GREEK, MONO, Progress, Scanlines, SPARKLE_24, swatch, TERMINAL } from '../components/ui';
+import { BackButton, MONO, Progress, Scanlines, SPARKLE_24, swatch, TERMINAL } from '../components/ui';
 import { getArtwork } from '../lib/data';
 import { askAboutWork, writeStory } from '../lib/route/story';
 import { navigate } from '../lib/router';
@@ -64,7 +64,6 @@ export function Station({ stationId }: { stationId: string }) {
       <div className="scr" key={stationId} style={{ paddingTop: 112, overflowY: 'auto' }}>
         <div style={{ flex: 'none', marginTop: 12, height: 124, borderRadius: 26, padding: 1, background: 'linear-gradient(135deg,#ffffff,#8ea3cf 40%,#161c34 50%,#efe6d6 66%,#ffffff)', boxShadow: '0 20px 50px rgba(0,0,0,.55),0 0 50px rgba(140,160,255,.18)' }}>
           <div role="img" aria-label={`${art.title} by ${art.artist}`} style={{ height: '100%', borderRadius: 25, ...swatch(art), position: 'relative', overflow: 'hidden' }}>
-            <span className="chr" style={{ position: 'absolute', left: 18, top: 10, font: '700 54px/1 var(--font-display)' }}>{GREEK[index]}</span>
           </div>
         </div>
         <h2 style={{ margin: '22px 0 0', font: '600 27px/1.08 var(--font-display)', letterSpacing: '-.01em', textWrap: 'balance' }}>{art.title}</h2>
