@@ -39,17 +39,15 @@ export function Thread() {
 
 const STAR_PATH = `M${STAR_OUTLINE.map(([x, y]) => `${x} ${-y}`).join('L')}Z`;
 
-/** How it works in the galleries (shown once, after the route map): tap the card on the Zenith logo on each work's placard. */
-export function HowToTap() {
-  const session = useActiveSession();
-  if (!session?.route) return <NoCard />;
-  const next = firstOpen(session);
+/** How it works in the galleries: a pop-up over the route map, shown before the first artwork. */
+function TapPopup({ onBegin, onClose }: { onBegin: () => void; onClose: () => void }) {
   return (
-    <div className="scr" style={{ paddingTop: 100 }}>
-      <p style={{ margin: 0, font: `500 17px ${MONO}`, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a9c2ff' }}>At each work</p>
-      <h2 className="qq">Tap your card against the Zenith logo on the placard.</h2>
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <svg role="img" aria-label="A star card touching the Zenith logo on an artwork's placard" width="320" height="300" viewBox="0 0 320 300" style={{ overflow: 'visible' }}>
+    <div role="dialog" aria-modal="true" aria-label="How to unlock each work" onClick={onClose}
+      style={{ position: 'absolute', inset: 0, zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22, background: 'rgba(3,4,10,.72)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', animation: 'enter .35s both' }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', boxSizing: 'border-box', padding: '24px 22px 22px', borderRadius: 24, border: '1px solid rgba(169,194,255,.4)', background: 'linear-gradient(180deg,rgba(22,27,52,.97),rgba(9,11,24,.98))', boxShadow: '0 30px 80px rgba(0,0,0,.7), 0 0 50px rgba(140,160,255,.18)', animation: 'rise .6s cubic-bezier(.2,.8,.2,1) both' }}>
+        <p style={{ margin: 0, font: `500 17px ${MONO}`, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a9c2ff' }}>At each work</p>
+        <h2 className="qq" style={{ fontSize: 24, marginTop: 10 }}>Tap your card against the Zenith logo on the placard.</h2>
+        <svg role="img" aria-label="A star card touching the Zenith logo on an artwork's placard" width="100%" height="190" viewBox="20 50 300 250" style={{ display: 'block', margin: '10px 0 6px', overflow: 'visible' }}>
           {/* the placard */}
           <rect x="40" y="70" width="190" height="150" rx="10" fill="rgba(255,255,255,.05)" stroke="rgba(236,239,246,.3)" />
           <path d="M58 98H150M58 116H120" stroke="#ECEFF6" strokeOpacity=".75" strokeWidth="3" strokeLinecap="round" />
@@ -68,9 +66,9 @@ export function HowToTap() {
             </g>
           </g>
         </svg>
+        <p style={{ margin: '0 0 18px', fontSize: 14, lineHeight: 1.5, color: 'rgba(236,239,246,.72)' }}>Each tap unlocks why the piece was chosen for you and lights a star in your constellation.</p>
+        <button className="cbtn" onClick={onBegin}>Begin</button>
       </div>
-      <p style={{ margin: '0 0 22px', fontSize: 15, lineHeight: 1.5, color: 'rgba(236,239,246,.72)' }}>Each tap unlocks the story behind the piece and why it was chosen for you, and lights a star in your constellation.</p>
-      <button className="cbtn" onClick={() => navigate(next ? `/station/${next.artworkId}` : '/route')}>Begin</button>
     </div>
   );
 }
@@ -78,6 +76,7 @@ export function HowToTap() {
 /** 14-route.html */
 export function RouteMap() {
   const session = useActiveSession();
+  const [tip, setTip] = useState(false);
   if (!session?.route) return <NoCard />;
   const route = session.route;
   const pts = routePoints(route, getArtwork);
@@ -85,6 +84,8 @@ export function RouteMap() {
   const next = firstOpen(session);
   const started = route.some((s) => s.status !== 'upcoming');
   return (
+    <>
+    {tip && next && <TapPopup onClose={() => setTip(false)} onBegin={() => navigate(`/station/${next.artworkId}`)} />}
     <div className="scr" style={{ paddingTop: 100 }}>
       <h2 className="qq">Your course through MoMA is set.</h2>
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
@@ -95,8 +96,9 @@ export function RouteMap() {
         </FloorStack>
       </div>
       <div style={{ height: 18 }} />
-      <button className="cbtn" onClick={() => navigate(!started && next ? '/tap' : next ? `/station/${next.artworkId}` : '/constellation')}>{!started ? 'Next' : next ? 'Continue' : 'See your constellation'}</button>
+      <button className="cbtn" onClick={() => (!started && next ? setTip(true) : navigate(next ? `/station/${next.artworkId}` : '/constellation'))}>{!started ? 'Next' : next ? 'Continue' : 'See your constellation'}</button>
     </div>
+    </>
   );
 }
 

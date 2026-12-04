@@ -11,7 +11,7 @@ import { Home } from './screens/Home';
 import { NotFound } from './screens/NotFound';
 import { Reader } from './screens/Reader';
 import { Reveal } from './screens/Reveal';
-import { Constellation, HowToTap, Log, MapScreen, RouteMap, StarLit, Thread } from './screens/Journey';
+import { Constellation, Log, MapScreen, RouteMap, StarLit, Thread } from './screens/Journey';
 import { Station } from './screens/Station';
 
 // Laser/keychain screens (and their image data) load only when opened.
@@ -24,7 +24,6 @@ const TITLES: Record<string, string> = {
   calibrate: 'Tuning In',
   route: 'Your route',
   thread: 'Your thread',
-  tap: 'How it works',
   map: 'Museum map',
   constellation: 'Your constellation',
   log: 'Mission log',
@@ -64,7 +63,6 @@ export function App() {
     case 'reader': screen = <Reader />; break;
     case 'calibrate': screen = <Calibrate />; break;
     case 'thread': screen = <Thread />; break;
-    case 'tap': screen = <HowToTap />; break;
     case 'route': screen = <RouteMap />; break;
     case 'station': screen = <Station stationId={route.params.stationId} />; break;
     case 'map': screen = <MapScreen stationId={route.params.stationId} />; break;
