@@ -14,7 +14,6 @@ const STAR_PATH = `M${STAR_OUTLINE.map(([x, y]) => `${x} ${-y}`).join('L')}Z`;
 
 export function Station({ stationId }: { stationId: string }) {
   const session = useActiveSession();
-  const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
   const asked = useRef('');
@@ -72,15 +71,7 @@ export function Station({ stationId }: { stationId: string }) {
         <h2 style={{ margin: '22px 0 0', font: '600 27px/1.08 var(--font-display)', letterSpacing: '-.01em', textWrap: 'balance' }}>{art.title}</h2>
         <p style={{ margin: '10px 0 0', font: `400 13px/1.4 ${MONO}`, color: 'rgba(214,228,255,.85)' }}>{art.artist} · {art.date}</p>
 
-        <div className="gl" style={{ position: 'relative', overflow: 'hidden', flex: 'none', marginTop: 26, borderRadius: 14, padding: '0 16px' }}>
-          <button aria-expanded={open} onClick={() => setOpen(!open)} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 7, width: '100%', minHeight: 50, padding: 0, background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', font: `400 10px ${MONO}`, letterSpacing: 'inherit', color: 'rgba(200,222,255,.8)' }}>
-            // CONTEXT
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a9c2ff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ marginLeft: 'auto', transform: `rotate(${open ? 180 : 0}deg)`, transition: 'transform .3s ease' }}><path d="M6 9l6 6 6-6" /></svg>
-          </button>
-          {open && <p style={{ margin: 0, padding: '2px 0 16px', fontSize: 14, lineHeight: 1.55, color: 'rgba(236,239,246,.82)', animation: 'enter .45s both' }}>{story ? story.story : 'Finding the story…'}</p>}
-        </div>
-
-        <div className="gl" style={{ position: 'relative', overflow: 'hidden', flex: 'none', marginTop: 12, borderRadius: 14, padding: '0 16px', borderColor: 'rgba(169,194,255,.45)', background: 'linear-gradient(180deg,rgba(150,190,255,.1),rgba(150,190,255,.03))', boxShadow: '0 0 30px rgba(140,160,255,.12)' }}>
+        <div className="gl" style={{ position: 'relative', overflow: 'hidden', flex: 'none', marginTop: 26, borderRadius: 14, padding: '0 16px', borderColor: 'rgba(169,194,255,.45)', background: 'linear-gradient(180deg,rgba(150,190,255,.1),rgba(150,190,255,.03))', boxShadow: '0 0 30px rgba(140,160,255,.12)' }}>
           <Scanlines opacity={0.04} />
           <p style={{ position: 'relative', margin: 0, padding: '16px 0 10px', display: 'flex', alignItems: 'center', gap: 7, font: `400 10px ${MONO}`, color: '#bccbff' }}>
             <svg width="9" height="9" viewBox="0 0 24 24" aria-hidden style={{ filter: 'drop-shadow(0 0 3px #a9c2ff)' }}><path d={SPARKLE_24} fill="#ffffff" /></svg>WHY IT WAS CHOSEN
@@ -91,16 +82,7 @@ export function Station({ stationId }: { stationId: string }) {
           </div>
         </div>
 
-        <div className="gl" style={{ ...TERMINAL, flex: 'none', marginTop: 24, borderRadius: 14, padding: '14px 16px 6px' }}>
-          <Scanlines />
-          <p style={{ position: 'relative', margin: 0, display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'rgba(200,222,255,.7)' }}><span>LEAVE A THOUGHT</span></p>
-          <label style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, font: `500 16px/1 ${MONO}`, color: 'rgba(200,222,255,.5)' }}>&gt;
-            <input aria-label="Your thought about this work" autoComplete="off" style={INPUT} value={stop.thought ?? ''} maxLength={140}
-              onChange={(e) => { const v = e.target.value; updateActive((s) => { const st = s.route?.find((r) => r.artworkId === stationId); if (st) st.thought = v; }); }} />
-          </label>
-        </div>
-
-        <p style={{ margin: '24px 0 0', font: `400 10px ${MONO}`, color: 'rgba(200,222,255,.7)' }}>// ASK A QUESTION</p>
+        <p style={{ margin: '24px 0 0', font: `400 10px ${MONO}`, color: 'rgba(200,222,255,.7)' }}>// ASK CLAUDE A QUESTION</p>
         <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="gl" style={{ ...TERMINAL, flex: 'none', marginTop: 10, borderRadius: 14, padding: '4px 6px 4px 16px', display: 'flex', alignItems: 'center', gap: 10, font: `500 16px/1 ${MONO}`, color: 'rgba(200,222,255,.5)' }}>
           ?<input aria-label="Ask a question about this work" autoComplete="off" enterKeyHint="send" style={INPUT} value={question} onChange={(e) => setQuestion(e.target.value)} />
           <button aria-label="Send question" type="submit" disabled={asking} style={{ flex: 'none', width: 44, height: 44, borderRadius: '50%', border: 0, background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: asking ? 0.4 : 1 }}>
@@ -114,6 +96,14 @@ export function Station({ stationId }: { stationId: string }) {
             <p className="eye" style={{ marginTop: 8 }}>{stop.qa.source === 'claude' ? `“${stop.qa.q}” · answered by Claude from MoMA’s records` : 'no connection'}</p>
           </>
         )}
+        <div className="gl" style={{ ...TERMINAL, flex: 'none', marginTop: 24, borderRadius: 14, padding: '14px 16px 6px' }}>
+          <Scanlines />
+          <p style={{ position: 'relative', margin: 0, display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'rgba(200,222,255,.7)' }}><span>LEAVE A THOUGHT</span></p>
+          <label style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, font: `500 16px/1 ${MONO}`, color: 'rgba(200,222,255,.5)' }}>&gt;
+            <input aria-label="Your thought about this work" autoComplete="off" style={INPUT} value={stop.thought ?? ''} maxLength={140}
+              onChange={(e) => { const v = e.target.value; updateActive((s) => { const st = s.route?.find((r) => r.artworkId === stationId); if (st) st.thought = v; }); }} />
+          </label>
+        </div>
         <div style={{ flex: 1, minHeight: 20 }} />
         {lit
           ? <button className="cbtn" onClick={() => navigate(upcoming ? `/station/${upcoming.artworkId}` : '/constellation')}>{upcoming ? 'Star lit · next work' : 'Star lit · see your constellation'}</button>

@@ -103,7 +103,7 @@ export function Reveal() {
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', width: '100%' }}>
         <div style={{ position: 'relative', width: '100%' }}>
           <button type="button" aria-label={stage === 'closed' ? 'Open your blind box' : 'Your blind box opening'} onClick={open} tabIndex={stage === 'closed' ? 0 : -1}
-            style={{ display: 'block', width: '100%', padding: 0, border: 0, background: 'none', cursor: stage === 'closed' ? 'pointer' : 'default', lineHeight: 0, animation: stage === 'closed' ? 'float 4s ease-in-out infinite' : undefined }}>
+            style={{ display: 'block', width: '100%', padding: 0, border: 0, background: 'none', cursor: stage === 'closed' ? 'pointer' : 'default', lineHeight: 0, mixBlendMode: 'screen', animation: stage === 'closed' ? 'float 4s ease-in-out infinite' : undefined }}>
             <video ref={film} src={`${base}art/blind-box.mp4`} poster={`${base}art/blind-box-poster.webp`} muted playsInline preload="auto"
               onEnded={() => setStage('open')}
               onLoadedMetadata={(e) => { if (stage === 'open' && !own) e.currentTarget.currentTime = e.currentTarget.duration; }}
