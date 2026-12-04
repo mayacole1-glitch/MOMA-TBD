@@ -10,7 +10,7 @@ import type { Scored } from './score';
 export const TWO_FLOOR_BONUS = 1.15;
 const MIN_WORKS_IN_WINDOW = 14; // enough choice for Claude and for a varied route
 
-export function bestFloors(scored: Scored[], stops = 7, mustInclude?: number): number[] {
+export function bestFloors(scored: Scored[], stops = 8, mustInclude?: number): number[] {
   const floors = [...new Set(scored.map((s) => s.artwork.floor).filter((f): f is number => f != null))].sort((a, b) => a - b);
   const windows: number[][] = [];
   for (const f of floors) {

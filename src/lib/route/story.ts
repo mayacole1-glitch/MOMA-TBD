@@ -39,7 +39,7 @@ story: "The story behind it", 2–3 sentences, at most 60 words. How and when th
 - Do not mention the visitor here.
 
 thread: how this work connects to the NEXT work on their route, through exactly one theme: memory, place, identity or movement. Pick the theme that genuinely links the two works.
-- text: one sentence, at most 28 words, second person welcome ("Carry this…", "Notice how…"). It is interpretation: phrase it as a reading, not a fact. Name the next work by title.
+- text: one sentence, at most 28 words. Name the next work by title and say what actually links the two, using FACTS: a shared material, decade, place, subject named in the titles, or a clear contrast between them. No vague filler ("hold on to what this makes you remember", "see what it brings back").
 - Never claim the two works were exhibited together or made in response to each other unless FACTS say so.
 If there is no next work, return thread with theme "memory" and an empty text.`;
 
@@ -75,12 +75,21 @@ export function fallbackTheme(a: Artwork, b: Artwork): ThreadTheme {
   return best;
 }
 
-const THEME_LINE: Record<ThreadTheme, (next: Artwork) => string> = {
-  memory: (n) => `Hold on to what this work makes you remember, and see what ${n.title} brings back.`,
-  place: (n) => `Notice the place this work puts you in, then step into the world of ${n.title}.`,
-  identity: (n) => `Think about who is present here, and who looks back at you in ${n.title}.`,
-  movement: (n) => `Feel the motion in this work, and follow it into ${n.title}.`,
-};
+const short = (t: string, n = 56) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
+const year = (a: Artwork) => a.dateBegin || +(a.date.match(/\d{4}/)?.[0] ?? 0);
+
+/** How this work leads to the next one: a fact the two share (or a plain contrast), never a mood. */
+export function fallbackThreadLine(a: Artwork, n: Artwork): string {
+  const next = `“${short(n.title)}”`;
+  const ya = year(a), yn = year(n);
+  const mat = n.tags.materials.find((m) => a.tags.materials.includes(m));
+  if (a.artists[0] && n.artists[0] && a.artists[0].id === n.artists[0].id) return `Your next work, ${next}, is by the same artist. See what stayed and what changed.`;
+  if (mat) return `Your next work, ${next}, is also made with ${mat}. Compare what each artist does with it.`;
+  if (ya && yn && Math.floor(ya / 10) === Math.floor(yn / 10)) return `Your next work, ${next}, comes from the same decade, the ${Math.floor(yn / 10) * 10}s. Look for what the two share.`;
+  if (a.classification && a.classification === n.classification) return `Next is another ${a.classification.toLowerCase()}, ${next}, made ${ya && yn ? `${Math.abs(yn - ya)} years ${yn > ya ? 'later' : 'earlier'}` : 'at another time'}.`;
+  if (ya && yn && ya !== yn) return `From ${a.classification.toLowerCase() || 'this work'} to ${n.classification.toLowerCase() || 'another kind of work'}: your next stop, ${next}, was made ${Math.abs(yn - ya)} years ${yn > ya ? 'later' : 'earlier'}.`;
+  return `Your next work is ${next}, a ${n.classification.toLowerCase() || 'work'} by ${n.artist.split(',')[0]}.`;
+}
 
 export function fallbackStory(a: Artwork, next?: Artwork): StopStory {
   const bio = a.artists[0]?.bio ? ` (${a.artists[0].bio})` : '';
@@ -92,7 +101,7 @@ export function fallbackStory(a: Artwork, next?: Artwork): StopStory {
   const theme = next ? fallbackTheme(a, next) : null;
   return {
     story: parts.join(' '),
-    thread: next && theme ? { theme, text: THEME_LINE[theme](next) } : null,
+    thread: next && theme ? { theme, text: fallbackThreadLine(a, next) } : null,
     source: 'fallback',
   };
 }

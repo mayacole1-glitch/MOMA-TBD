@@ -11,12 +11,12 @@ import type { Scored } from './score';
 export const ROUTE_SYSTEM = `You design a personal route ("constellation") through The Museum of Modern Art for one visitor, based on their answers to a short creative warm-up called Tuning In.
 
 Rules:
-- Choose ${MIN_STOPS}–${MAX_STOPS} works (aim for 7) only from the CANDIDATES list, by id.
+- Choose ${MIN_STOPS}–${MAX_STOPS} works (aim for 8) only from the CANDIDATES list, by id.
 - At most one work marked famous. Prefer a diverse range of artists (aim for a balance of genders and nationalities), eras, and kinds of work (painting, photography, design, sculpture…). Never mention an artist's gender in the text.
 - All candidates are on one floor or two neighbouring floors; the app puts your picks in walking order (floor, then gallery), so write each personalLink assuming that order: highest floor first, then by gallery.
 - Where you can, place works with a DOCUMENTED LINK next to each other.
 - Never say two works were exhibited, shown, or installed together unless that exact pair appears in DOCUMENTED LINKS.
-- personalReason (one sentence, at most 25 words, second person) links the work to what this visitor said, drew, or expressed. If they sent a photo of their face or pose, refer only to the mood or gesture ("your stretched-out pose"), never to their appearance, age, gender, ethnicity, or identity. It is interpretation: phrase it as a reading ("this could feel like…", "we see…"), never as fact.
+- personalReason (one sentence, at most 25 words, second person) links the work to what this visitor said, drew, or expressed. If they sent a photo of their face or pose, refer only to the mood or gesture ("your stretched-out pose"), never to their appearance, age, gender, ethnicity, or identity. Make it a real connection: name the specific answer (quote their word, their color, what they saw, the thread they chose) and tie it to something specific and true about this work from its facts (its title, date, material, or what its title says it shows). Never write vague filler such as "a stop for the part of you that…", "at least as we read it", "this could feel like…" or "resonates with".
 - personalLink (at most 15 words) connects each work to the previous stop as interpretation. Empty string for the first stop.
 - Never mention floors, galleries, rooms, or where works are in the building; the app shows locations itself.
 - FACTS: you may only state facts given in a candidate's facts. Never invent artist intent, biography, dates, techniques, history, or what a work depicts beyond its title and description. If unsure, talk about the visitor's answer instead.

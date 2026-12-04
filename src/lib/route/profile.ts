@@ -13,6 +13,8 @@ export interface Profile {
   focus: string[]; // themes the visitor explicitly chose
   open: boolean; // "open to anything" → more surprising picks
   answered: number;
+  /** For each theme, the answer that pulled hardest toward it, as a sentence about the visitor ("You made a deep blue"). */
+  because: Record<string, string>;
 }
 
 /** Sound → moods (interpretive). */
@@ -28,6 +30,16 @@ function soundSignals(s: SoundFeatures): { themes: string[]; style: ShapeStyle }
   return { themes, style };
 }
 
+function colorPhrase(hex: string, brightness?: number, name?: string): string {
+  if (name?.trim()) return `a color and named it “${name.trim().slice(0, 30)}”`;
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  const h = !d ? -1 : ((mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 + 360) % 360;
+  const hue = h < 0 ? 'grey' : h < 18 ? 'red' : h < 45 ? 'orange' : h < 70 ? 'yellow' : h < 165 ? 'green' : h < 200 ? 'teal' : h < 255 ? 'blue' : h < 300 ? 'violet' : h < 340 ? 'pink' : 'red';
+  const tone = brightness == null ? '' : brightness < 0.35 ? 'deep ' : brightness > 0.7 ? 'pale ' : '';
+  return `a ${tone}${hue}`;
+}
+
 export function buildProfile(answers: CalibrationAnswers): Profile {
   const p: Profile = {
     themes: {},
@@ -39,14 +51,27 @@ export function buildProfile(answers: CalibrationAnswers): Profile {
     focus: [],
     open: false,
     answered: 0,
+    because: {},
   };
-  const bump = (theme: string, w: number) => (p.themes[theme] = (p.themes[theme] ?? 0) + w);
+  const strongest: Record<string, number> = {};
+  let src = ''; // the answer being read, as a sentence
+  const bump = (theme: string, w: number) => {
+    p.themes[theme] = (p.themes[theme] ?? 0) + w;
+    if (src && w > (strongest[theme] ?? 0)) { strongest[theme] = w; p.because[theme] = src; }
+  };
 
   for (const q of QUESTIONS) {
     const a = answers[q.id];
     if (!a || a.skipped) continue;
     p.answered++;
     const text = answerText(a);
+    const said = text.trim().replace(/\s+/g, ' ').slice(0, 40);
+    src = q.signals.includes('wish') && said ? `You wished everything were a little more “${said}”`
+      : q.id === 'unexpected' && said ? `Looking at the image, you saw “${said.replace(/^i see\s+/i, '')}”`
+      : q.kind === 'color' && a.color ? `You made ${colorPhrase(a.color.hex, a.color.brightness, a.color.name)}`
+      : q.kind === 'express' ? (a.sound && a.mode !== 'face' ? 'You answered with a sound' : 'You answered with your face')
+      : q.kind === 'drawing' ? 'You answered with a drawing'
+      : '';
     const stems = new Set(words(text).map(stem));
     const has = (list: string[]) => list.some((w) => (w.includes(' ') ? text.toLowerCase().includes(w) : stems.has(stem(w))));
 
@@ -87,6 +112,7 @@ export function buildProfile(answers: CalibrationAnswers): Profile {
     if (q.signals.includes('focus')) {
       if (a.choice === OPEN_TO_ANYTHING) p.open = true;
       for (const t of a.themes ?? []) {
+        src = `You chose to follow ${(THEME_OPTIONS.find((o) => o.id === t)?.label ?? t).toLowerCase()}`;
         p.focus.push(t);
         // A chosen thread pulls toward its artwork tags; an explicit choice outweighs inferred moods.
         const tags = THEME_OPTIONS.find((o) => o.id === t)?.tags ?? [t];

@@ -38,7 +38,7 @@ export async function generateRoute(answers: CalibrationAnswers, seed: string): 
   const profile = buildProfile(answers);
   // Easy to walk: choose one floor (or two neighbouring floors) first, then pick works there.
   const all = scoreAll(artworks, profile, seed);
-  let scored = onFloors(all, bestFloors(all, 7, isDemo() ? DEMO_WORK.floor ?? undefined : undefined));
+  let scored = onFloors(all, bestFloors(all, 8, isDemo() ? DEMO_WORK.floor ?? undefined : undefined));
   // Demo: the route always includes Warhol's Flowers, the work on the film's keychain.
   if (isDemo()) scored = [{ artwork: DEMO_WORK, score: (scored[0]?.score ?? 1) + 1, match: 1, why: ['theme:nature'] }, ...scored.filter((s) => !s.artwork.artists.some((a) => a.id === DEMO_WORK.artists[0].id))];
   const candidates = pickCandidates(scored);
