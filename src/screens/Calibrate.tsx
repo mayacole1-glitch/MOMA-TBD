@@ -332,9 +332,6 @@ export function Calibrate() {
             ))}
           </div>
         </div>
-        <div style={{ margin: '8px 26px 0', height: 2, background: 'rgba(236,239,246,.08)', overflow: 'hidden' }}>
-          <div style={{ height: 2, width: '100%', background: '#a9c2ff', transformOrigin: 'left', animation: 'grow 9s linear both' }} />
-        </div>
       </div>
     );
   }
