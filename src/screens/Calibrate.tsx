@@ -302,8 +302,8 @@ export function Calibrate() {
           <>
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
               <svg role="img" aria-label={findOk ? 'An artwork from MoMA’s collection' : 'A field of stars'} width="226" height="226" viewBox="0 0 220 220" style={{ transform: `rotate(${a?.rotation ?? 0}deg)`, transition: 'transform 1.1s cubic-bezier(.16,.8,.24,1)' }}>
-                <defs><clipPath id="findClip"><circle cx="110" cy="110" r="107.5" /></clipPath></defs>
-                <circle cx="110" cy="110" r="108" fill="#070914" />
+                <defs><clipPath id="findClip"><rect x="2.5" y="2.5" width="215" height="215" rx="17.5" /></clipPath></defs>
+                <rect x="2" y="2" width="216" height="216" rx="18" fill="#070914" />
                 {findOk && findWork?.image ? (
                   <image href={findWork.image} x="2" y="2" width="216" height="216" preserveAspectRatio="xMidYMid slice" clipPath="url(#findClip)" style={{ animation: 'enter .8s both' }} />
                 ) : (
@@ -314,7 +314,7 @@ export function Calibrate() {
                     <path d={FIND_SQUARES} fill="#ffffff" style={{ filter: 'drop-shadow(0 0 4px #a9c2ff)' }} />
                   </>
                 )}
-                <circle cx="110" cy="110" r="108" fill="none" stroke="url(#iri)" strokeOpacity=".6" />
+                <rect x="2" y="2" width="216" height="216" rx="18" fill="none" stroke="url(#iri)" strokeOpacity=".6" />
               </svg>
               <button aria-label="Rotate image" type="button" className="gl" onClick={() => setAnswers((x) => ({ ...x, [q.id]: { ...x[q.id], questionId: q.id, artworkId: findOk ? findWork?.id : undefined, rotation: (x[q.id]?.rotation ?? 0) + 90 } }))}
                 style={{ position: 'absolute', right: 0, bottom: 4, width: 44, height: 44, borderRadius: '50%', color: '#ECEFF6', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
