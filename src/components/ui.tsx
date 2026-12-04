@@ -6,7 +6,6 @@ import type { Artwork, RouteStop } from '../lib/types';
 /* Shared pieces of the Zenith UI. Markup and inline styles follow the team's
    static design files (01-opening.html … 23-card.html). */
 
-export const GREEK = 'αβγδεζηθικλμνξοπ';
 export const MONO = 'var(--font-mono)';
 
 /** Four-point sparkle centred on (x, y) with radius r. */

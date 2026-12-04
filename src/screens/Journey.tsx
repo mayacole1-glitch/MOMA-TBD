@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { drawShareCard, saveBlob, shareBlob } from '../lib/shareImage';
-import { BackButton, FloorStack, GREEK, MONO, constellationPoints, pathThrough, routePoints, sparkle, swatch, Scanlines, TERMINAL } from '../components/ui';
+import { BackButton, FloorStack, MONO, constellationPoints, pathThrough, routePoints, sparkle, swatch, Scanlines, TERMINAL } from '../components/ui';
 import { getArtwork } from '../lib/data';
 import { FLOOR_CAPTION } from '../lib/floorplan';
 import { navigate } from '../lib/router';
@@ -67,7 +67,7 @@ export function MapScreen({ stationId }: { stationId: string }) {
   const art = getArtwork(stationId);
   if (!session?.route || !art) return <NoCard />;
   const i = session.route.findIndex((r) => r.artworkId === stationId);
-  const letter = i >= 0 ? GREEK[i] : '★';
+  const star = i >= 0 ? `Star ${i + 1}` : 'This star';
   const floor = art.floor ?? 0;
   const back = () => navigate(`/station/${stationId}`);
   const where = art.gallery ? (/^\d/.test(art.gallery) ? `GALLERY ${art.gallery}` : art.gallery.toUpperCase()) : '';
@@ -77,7 +77,7 @@ export function MapScreen({ stationId }: { stationId: string }) {
         <BackButton onClick={back} label="Back to the artwork" />
         <span className="eye">MoMA · floor plan</span>
       </div>
-      <h2 className="qq" style={{ marginTop: 14 }}>{floor ? `${letter} is on floor ${floor}.` : `Ask a guard where to find ${letter}.`}</h2>
+      <h2 className="qq" style={{ marginTop: 14 }}>{floor ? `${star} is on floor ${floor}.` : `Ask a guard where to find ${star.toLowerCase()}.`}</h2>
       {floor >= 1 && floor <= 6 && (
         <>
           <div style={{ flex: 'none', marginTop: 16, borderRadius: 12, overflowX: 'auto', overflowY: 'hidden', border: '1px solid rgba(169,194,255,.28)', background: '#0b0c12', WebkitOverflowScrolling: 'touch' }}>
@@ -214,7 +214,7 @@ export function Log() {
         )}
         {entries.map(({ s, k }) => (
           <div key={s.artworkId} style={{ position: 'relative' }}>
-            <p style={{ margin: 0, fontSize: 10, color: 'rgba(200,222,255,.6)' }}>{GREEK[k]} · {(getArtwork(s.artworkId)?.title ?? '').toUpperCase()}</p>
+            <p style={{ margin: 0, fontSize: 10, color: 'rgba(200,222,255,.6)' }}>{String(k + 1).padStart(2, '0')} · {(getArtwork(s.artworkId)?.title ?? '').toUpperCase()}</p>
             <p style={{ margin: '5px 0 0', fontSize: 14, lineHeight: 1.5, color: '#e4f1ff', textShadow: '0 0 12px rgba(150,195,255,.5)' }}>&gt; {s.thought}</p>
           </div>
         ))}
