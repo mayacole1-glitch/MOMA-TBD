@@ -1,5 +1,5 @@
 import { callClaudeJson, imageBlock, type ContentBlock } from '../claude';
-import { factsFor, findConnection } from '../data';
+import { factsFor, findConnection, getArtwork } from '../data';
 import type { Artwork, CalibrationAnswers } from '../types';
 import { MAX_STOPS, MIN_STOPS } from './fallback';
 import { isWalkingOrder, walkingOrder } from './order';
@@ -92,8 +92,9 @@ export function buildRouteRequest(answers: CalibrationAnswers, profile: Profile,
   for (const q of QUESTIONS) {
     const a = answers[q.id];
     const t = !a || a.skipped ? '(skipped)' : answerText(a) || (a.image ? (a.mode === 'selfie' ? '(selfie attached)' : '(drawing attached)') : '(no text)');
+    const shown = q.id === 'unexpected' && a?.artworkId ? getArtwork(a.artworkId) : undefined;
     const art = q.id === 'unexpected' && a && !a.skipped
-      ? ` [they were looking at an abstract field of stars${a.rotation ? `, turned ${a.rotation}°` : ''}; this is what they saw in it]`
+      ? ` [they were shown ${shown ? `“${shown.title}” by ${shown.artist}, without being told what it was` : 'an abstract field of stars'}${a.rotation ? `, turned ${a.rotation % 360}°` : ''}; this is what they saw in it. Do not put that work on their route]`
       : '';
     lines.push(`- ${q.prompt} → ${t}${a?.color ? ` [${a.color.hex}]` : ''}${art}`);
   }

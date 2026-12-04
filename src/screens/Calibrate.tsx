@@ -5,6 +5,8 @@ import { Led, MONO, Scanlines, SPARKLE_24, StepBar, TERMINAL } from '../componen
 import { analyzeSound, shrinkImage } from '../lib/media';
 import { navigate } from '../lib/router';
 import { generateRoute } from '../lib/route';
+import { getArtwork } from '../lib/data';
+import { pickFindWork } from '../lib/route/findWorks';
 import { FIND_OPTIONS, OPEN_TO_ANYTHING, QUESTIONS, THEME_OPTIONS, type Question } from '../lib/route/questions';
 import { updateActive, useActiveSession } from '../lib/session';
 import { hexToHue, hslToHex } from '../lib/starfield';
@@ -141,6 +143,16 @@ export function Calibrate() {
   const [answers, setAnswers] = useState<CalibrationAnswers>(session?.calibration ?? {});
   const [step, setStep] = useState(() => Math.min(session?.calibrationStep ?? 0, QUESTIONS.length - 1));
   const [busy, setBusy] = useState(false);
+  // "What do you see hiding in this image?" shows a real MoMA work: a new one each time the
+  // questions are started (a card that already answered keeps the work it was shown).
+  const [findWork] = useState(() => (session?.calibration.unexpected?.artworkId ? getArtwork(session.calibration.unexpected.artworkId) : undefined) ?? pickFindWork());
+  const [findOk, setFindOk] = useState(false);
+  useEffect(() => {
+    if (!findWork?.image) return;
+    const img = new Image(); // fetched while the first questions are answered
+    img.onload = () => setFindOk(true);
+    img.src = findWork.image;
+  }, [findWork]);
   if (!session) return <NoCard />;
 
   const q = QUESTIONS[step];
@@ -289,14 +301,22 @@ export function Calibrate() {
         {q.kind === 'trace' && (
           <>
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-              <svg role="img" aria-label="A field of stars" width="226" height="226" viewBox="0 0 220 220" style={{ transform: `rotate(${a?.rotation ?? 0}deg)`, transition: 'transform 1.1s cubic-bezier(.16,.8,.24,1)' }}>
-                <circle cx="110" cy="110" r="108" fill="#070914" stroke="url(#iri)" strokeOpacity=".6" />
-                <circle cx="110" cy="110" r="84" fill="none" stroke="#ECEFF6" strokeOpacity=".1" strokeDasharray="1 5" />
-                <path d="M110 4V216M4 110H216" stroke="#ECEFF6" strokeOpacity=".06" />
-                <path d={FIND_DOTS} stroke="#ECEFF6" strokeWidth="1.8" strokeLinecap="round" />
-                <path d={FIND_SQUARES} fill="#ffffff" style={{ filter: 'drop-shadow(0 0 4px #a9c2ff)' }} />
+              <svg role="img" aria-label={findOk ? 'An artwork from MoMA’s collection' : 'A field of stars'} width="226" height="226" viewBox="0 0 220 220" style={{ transform: `rotate(${a?.rotation ?? 0}deg)`, transition: 'transform 1.1s cubic-bezier(.16,.8,.24,1)' }}>
+                <defs><clipPath id="findClip"><circle cx="110" cy="110" r="107.5" /></clipPath></defs>
+                <circle cx="110" cy="110" r="108" fill="#070914" />
+                {findOk && findWork?.image ? (
+                  <image href={findWork.image} x="2" y="2" width="216" height="216" preserveAspectRatio="xMidYMid slice" clipPath="url(#findClip)" style={{ animation: 'enter .8s both' }} />
+                ) : (
+                  <>
+                    <circle cx="110" cy="110" r="84" fill="none" stroke="#ECEFF6" strokeOpacity=".1" strokeDasharray="1 5" />
+                    <path d="M110 4V216M4 110H216" stroke="#ECEFF6" strokeOpacity=".06" />
+                    <path d={FIND_DOTS} stroke="#ECEFF6" strokeWidth="1.8" strokeLinecap="round" />
+                    <path d={FIND_SQUARES} fill="#ffffff" style={{ filter: 'drop-shadow(0 0 4px #a9c2ff)' }} />
+                  </>
+                )}
+                <circle cx="110" cy="110" r="108" fill="none" stroke="url(#iri)" strokeOpacity=".6" />
               </svg>
-              <button aria-label="Rotate image" type="button" className="gl" onClick={() => setAnswers((x) => ({ ...x, [q.id]: { ...x[q.id], questionId: q.id, rotation: (x[q.id]?.rotation ?? 0) + 90 } }))}
+              <button aria-label="Rotate image" type="button" className="gl" onClick={() => setAnswers((x) => ({ ...x, [q.id]: { ...x[q.id], questionId: q.id, artworkId: findOk ? findWork?.id : undefined, rotation: (x[q.id]?.rotation ?? 0) + 90 } }))}
                 style={{ position: 'absolute', right: 0, bottom: 4, width: 44, height: 44, borderRadius: '50%', color: '#ECEFF6', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" /></svg>
               </button>
@@ -305,14 +325,22 @@ export function Calibrate() {
               {FIND_OPTIONS.map((o) => {
                 const on = a?.choice === o.id;
                 return (
-                  <button key={o.id} type="button" className="row" aria-pressed={on} onClick={() => set(q.id, { choice: o.id, text: o.label })}
+                  <button key={o.id} type="button" className="row" aria-pressed={on} onClick={() => set(q.id, { choice: o.id, text: o.label, artworkId: findOk ? findWork?.id : undefined })}
                     style={{ color: on || !a?.choice ? '#ECEFF6' : 'rgba(236,239,246,.4)', paddingLeft: on ? 10 : 2 }}>{o.label}
                     <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden style={{ opacity: on ? 1 : 0, transition: 'opacity .4s' }}><path d="M8.5 4H15.5Q20 4 20 8.5V15.5Q20 20 15.5 20H8.5Q4 20 4 15.5V8.5Q4 4 8.5 4Z" fill="url(#cV)" /></svg>
                   </button>
                 );
               })}
             </div>
-            <button className="cbtn" style={{ marginTop: 22 }} disabled={!ok} onClick={next}>Next</button>
+            {/* Once they answer, say what they were looking at (it sits in the gap above the button). */}
+            <div style={{ position: 'relative', height: 22, flex: 'none' }}>
+              {a?.choice && findOk && findWork && (
+                <p className="eye" style={{ position: 'absolute', left: 0, right: 0, top: 5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', animation: 'enter .6s both' }}>
+                  {findWork.artist} · {findWork.title}, {findWork.date}
+                </p>
+              )}
+            </div>
+            <button className="cbtn" disabled={!ok} onClick={next}>Next</button>
           </>
         )}
 

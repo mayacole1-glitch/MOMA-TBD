@@ -84,7 +84,8 @@ export interface Answer {
   mode?: 'selfie' | 'pose' | 'face' | 'sound' | 'figure'; // "Express yourself" (selfie now; older modes kept for saved sessions)
   sound?: SoundFeatures; // analyzed on the phone; the recording itself is never uploaded
   themes?: string[]; // theme ids chosen in "Pick a theme"
-  rotation?: number; // degrees the abstract image was rotated to (Find something unexpected)
+  rotation?: number; // degrees the image was turned to ("What do you see hiding in this image?")
+  artworkId?: string; // the MoMA work they were shown for that question
 }
 
 export interface SoundFeatures {
