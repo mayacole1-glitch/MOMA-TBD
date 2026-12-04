@@ -16,7 +16,6 @@ export type RouteName =
   | 'map'
   | 'constellation'
   | 'log'
-  | 'keepsake'
   | 'reveal'
   | 'export'
   | 'admin'
@@ -41,7 +40,6 @@ const PATTERNS: Array<[RouteName, RegExp, string[]]> = [
   ['thread', /^\/thread\/?$/, []],
   ['constellation', /^\/constellation\/?$/, []],
   ['log', /^\/log\/?$/, []],
-  ['keepsake', /^\/keepsake\/?$/, []],
   ['reveal', /^\/reveal\/?$/, []],
   ['export', /^\/export\/?$/, []],
   ['admin', /^\/admin\/?$/, []],

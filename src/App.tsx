@@ -10,7 +10,7 @@ import { Card } from './screens/Card';
 import { Home } from './screens/Home';
 import { NotFound } from './screens/NotFound';
 import { Reader } from './screens/Reader';
-import { Keepsake, Reveal } from './screens/Reveal';
+import { Reveal } from './screens/Reveal';
 import { Constellation, Log, MapScreen, RouteMap, StarLit, Thread } from './screens/Journey';
 import { Station } from './screens/Station';
 
@@ -27,7 +27,6 @@ const TITLES: Record<string, string> = {
   map: 'Museum map',
   constellation: 'Your constellation',
   log: 'Mission log',
-  keepsake: 'Keepsake card',
   station: 'Station',
   lit: 'Next stop',
   reveal: 'Blind box',
@@ -71,7 +70,6 @@ export function App() {
     case 'constellation': screen = <Constellation />; break;
     case 'log': screen = <Log />; break;
     case 'reveal': screen = <Reveal />; break;
-    case 'keepsake': screen = <Keepsake />; break;
     case 'export': screen = <Export />; plain = true; break;
     case 'admin': screen = <Admin />; plain = true; break;
     default: screen = <NotFound />; plain = true;

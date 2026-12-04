@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { DemoFaces, Flip, KeychainBack, KeychainFront } from '../components/StarKeychain';
 import { isDemo } from '../lib/config';
 import { getArtwork } from '../lib/data';
-import { navigate } from '../lib/router';
-import { resetCard, updateActive, useActiveSession } from '../lib/session';
+import { updateActive, useActiveSession } from '../lib/session';
+import { drawStarCard, saveBlob } from '../lib/shareImage';
 import type { RouteStop, Session } from '../lib/types';
 import { NoCard } from './NoCard';
 
@@ -36,6 +36,8 @@ export function Reveal() {
   const [stage, setStage] = useState<'closed' | 'film' | 'rise' | 'open'>(session?.phase === 'revealed' ? 'open' : 'closed');
   const [side, setSide] = useState<'front' | 'back'>('front');
   const film = useRef<HTMLVideoElement>(null);
+  const star = useRef<HTMLDivElement>(null);
+  const [note, setNote] = useState('');
   const faces = useFaces(session);
   const own = !!session && !filmKeychain(session);
 
@@ -72,6 +74,25 @@ export function Reveal() {
     }).catch(() => undefined);
   };
 
+  // "Save my star": both sides of the keychain as one picture.
+  const save = async () => {
+    setNote('MAKING YOUR PICTURE…');
+    try {
+      const svgs = star.current?.querySelectorAll('svg');
+      const visited = Math.max(0, ...session.route!.map((s) => s.completedAt ?? 0)) || session.createdAt;
+      const date = new Date(visited).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+      const blob = await drawStarCard({
+        front: own && svgs?.[0] ? svgs[0] : `${import.meta.env.BASE_URL}art/demo-keychain-front.webp`,
+        back: own && svgs?.[1] ? svgs[1] : `${import.meta.env.BASE_URL}art/demo-keychain-back.webp`,
+        persona: session.persona, date,
+      });
+      saveBlob(blob, `my-zenith-star-${new Date(visited).toISOString().slice(0, 10)}.png`);
+      setNote('SAVED TO YOUR DOWNLOADS');
+    } catch {
+      setNote('COULDN’T MAKE THE PICTURE · TRY AGAIN');
+    }
+  };
+
   // Soft edges on all four sides, so the film melts into the night sky.
   const fade = 'linear-gradient(180deg,transparent 0,#000 9%,#000 91%,transparent 100%),linear-gradient(90deg,transparent 0,#000 8%,#000 92%,transparent 100%)';
   const starOut = own && (stage === 'rise' || stage === 'open');
@@ -89,7 +110,7 @@ export function Reveal() {
               style={{ display: 'block', width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', WebkitMaskImage: fade, maskImage: fade, WebkitMaskComposite: 'source-in', maskComposite: 'intersect', opacity: starOut ? (stage === 'open' ? 0 : 0.28) : 1, transition: 'opacity 1.8s ease' }} />
           </button>
           {starOut && (
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', animation: session.phase === 'revealed' && stage === 'open' && side === 'front' ? undefined : 'starRise 2.2s cubic-bezier(.2,.8,.2,1) both' }}>
+            <div ref={star} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', animation: session.phase === 'revealed' && stage === 'open' && side === 'front' ? undefined : 'starRise 2.2s cubic-bezier(.2,.8,.2,1) both' }}>
               <Flip front={faces.front} back={faces.back} side={side} onFlip={() => stage === 'open' && setSide(side === 'front' ? 'back' : 'front')} width={292} />
             </div>
           )}
@@ -97,47 +118,9 @@ export function Reveal() {
       </div>
       <div style={{ width: '100%', boxSizing: 'border-box', padding: '0 26px', minHeight: 84, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 10 }}>
         {stage === 'closed' && <p className="eye" style={{ margin: '0 0 22px' }}>tap the box to open it</p>}
-        {stage === 'open' && own && <p className="eye" style={{ margin: 0, animation: 'enter .7s both' }}>tap the star to turn it over</p>}
-        {stage === 'open' && <button className="cbtn" style={{ animation: 'enter .7s both' }} onClick={() => navigate('/keepsake')}>Keep my star</button>}
+        {stage === 'open' && <p className="eye" role="status" style={{ margin: 0, animation: 'enter .7s both' }}>{note || (own ? 'tap the star to turn it over' : '\u00a0')}</p>}
+        {stage === 'open' && <button className="cbtn" style={{ animation: 'enter .7s both' }} onClick={save}>Save my star</button>}
       </div>
-    </div>
-  );
-}
-
-/** 23-card.html, with the star keychain in place of the card. */
-export function Keepsake() {
-  const session = useActiveSession();
-  const faces = useFaces(session);
-  if (!session?.route || !faces) return <NoCard />;
-  const own = !filmKeychain(session);
-  const n = collageImages(session).length;
-  const cardNo = session.cardId.replace(/^demo-/, '').slice(-5).toLowerCase();
-  const save = async () => {
-    const [{ laserFilesFor }, { downloadSvg }] = await Promise.all([import('../lib/laser'), import('../lib/laser/svgdoc')]);
-    const files = laserFilesFor(session);
-    downloadSvg(files.constellation, `zenith-${cardNo}-constellation.svg`);
-    setTimeout(() => downloadSvg(files.collage, `zenith-${cardNo}-collage.svg`), 400);
-  };
-  const again = () => {
-    if (!window.confirm('Start a new thread? This clears your answers, route and stars on this device.')) return;
-    const id = session.cardId;
-    resetCard(id);
-    navigate(`/card/${id}`);
-  };
-  return (
-    <div className="scr" style={{ alignItems: 'center', textAlign: 'center', paddingTop: 96 }}>
-      <h2 className="chr" style={{ margin: '10px 0 0', font: '700 28px/1.05 var(--font-display)', letterSpacing: '-.01em' }}>{session.persona ?? 'The Keeper of Echoes'}</h2>
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ animation: 'rise 1.6s cubic-bezier(.2,.8,.2,1) both' }}>
-          <div style={{ animation: 'swing 6s 1.6s ease-in-out infinite', transformOrigin: '54% 8%' }}>
-            <Flip front={faces.front} back={faces.back} width={270} />
-          </div>
-        </div>
-      </div>
-      <p className="eye" style={{ margin: '0 0 10px' }}>{own ? `front: your constellation · back: ${n === 1 ? 'one work' : `${n} works`} you saw` : 'front: your constellation · back: a work you saw'} · tap to turn</p>
-      <p style={{ margin: '0 0 18px', fontSize: 14, lineHeight: 1.5, color: 'rgba(236,239,246,.62)' }}>Collect your engraved star on the way out.</p>
-      <button className="cbtn" onClick={save}>Save my keepsakes</button>
-      <button className="gbtn" style={{ marginTop: 10, border: 0, background: 'none' }} onClick={again}>Start a new thread</button>
     </div>
   );
 }
