@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { SUN_RAYS, SUN_SPIRAL } from '../components/sunPaths';
+import { useRef, useState } from 'react';
 import { constellationPoints, pathThrough, squarePath, swatch } from '../components/ui';
 import { getArtwork } from '../lib/data';
 import { navigate } from '../lib/router';
@@ -16,46 +15,42 @@ const works = (route: RouteStop[]) => { const done = route.filter((s) => s.statu
 
 export function Reveal() {
   const session = useActiveSession();
-  const [taps, setTaps] = useState(session?.phase === 'revealed' ? 3 : 0);
+  // closed: the box waits · opening: the team's reveal film plays · open: the film has ended · inside: the collage
+  const [stage, setStage] = useState<'closed' | 'opening' | 'open' | 'inside'>(session?.phase === 'revealed' ? 'inside' : 'closed');
+  const film = useRef<HTMLVideoElement>(null);
   if (!session?.route) return <NoCard />;
   const list = works(session.route);
 
-  const tap = () => {
-    const n = taps + 1;
-    setTaps(n);
-    if (n >= 3) {
-      updateActive((s) => { s.phase = 'revealed'; });
-      // The engraving design (used for the laser files) is prepared in the background.
-      import('../lib/laser').then(async ({ designCharmFor }) => {
-        const d = await designCharmFor(session);
-        updateActive((s) => { s.finalShape = { params: d.params, caption: d.caption, source: d.source, basedOn: d.basedOn, motifs: d.motifs, collageIds: d.collageIds }; });
-      }).catch(() => undefined);
-    }
+  const open = () => {
+    if (stage !== 'closed') return;
+    setStage('opening');
+    const v = film.current;
+    if (v) { v.currentTime = 0; v.play().catch(() => setStage('open')); } else setStage('open');
+    // The engraving design (used for the laser files) is prepared in the background.
+    import('../lib/laser').then(async ({ designCharmFor }) => {
+      const d = await designCharmFor(session);
+      updateActive((s) => { s.finalShape = { params: d.params, caption: d.caption, source: d.source, basedOn: d.basedOn, motifs: d.motifs, collageIds: d.collageIds }; });
+    }).catch(() => undefined);
   };
+  const inside = () => { updateActive((s) => { s.phase = 'revealed'; }); setStage('inside'); };
 
-  if (taps < 3) {
+  if (stage !== 'inside') {
+    // Soft edges on all four sides, so the film melts into the night sky.
+    const fade = 'linear-gradient(180deg,transparent 0,#000 9%,#000 91%,transparent 100%),linear-gradient(90deg,transparent 0,#000 8%,#000 92%,transparent 100%)';
     return (
-      <div className="scr" style={{ alignItems: 'center', textAlign: 'center', paddingTop: 110 }}>
-        <h2 className="qq">A surprise, made from the works you saw.</h2>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
-          <button aria-label="Tap the chrome sun to open your blind box" onClick={tap} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', animation: 'float 4s ease-in-out infinite' }}>
-            <svg key={taps} width="260" height="260" viewBox="0 0 250 250" aria-hidden style={{ overflow: 'visible', animation: taps ? `${taps % 2 ? 'shakeA' : 'shakeB'} .6s ease both` : undefined }}>
-              <ellipse cx="125" cy="125" rx="125" ry="125" fill="url(#halo)" />
-              <path d={SUN_RAYS} fill="url(#liq)" stroke="#ffffff" strokeOpacity=".75" strokeWidth=".8" />
-              <circle cx="125" cy="125" r="50" fill="url(#liq)" stroke="#ffffff" strokeOpacity=".85" />
-              <circle cx="125" cy="125" r="50" fill="url(#tint)" opacity=".3" />
-              <path d={SUN_SPIRAL} fill="none" stroke="#0b0e18" strokeWidth="6" strokeLinecap="round" opacity=".75" />
-              <path d={SUN_SPIRAL} fill="none" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" transform="translate(-1.5 -1.5)" />
-              <ellipse cx="104" cy="98" rx="16" ry="7" fill="#ffffff" opacity=".85" style={{ filter: 'blur(2.4px)' }} transform="rotate(-30 104 98)" />
-              <circle cx="140" cy="40" r="4" fill="#ffffff" style={{ filter: 'drop-shadow(0 0 4px #ffffff)' }} />
-              <circle cx="52" cy="150" r="3" fill="#ffffff" style={{ filter: 'drop-shadow(0 0 4px #ffffff)' }} />
-            </svg>
+      <div className="scr" style={{ alignItems: 'center', textAlign: 'center', paddingTop: 96, paddingLeft: 0, paddingRight: 0 }}>
+        <h2 className="qq" style={{ padding: '0 26px', minHeight: 68 }}>{stage === 'open' ? 'Your star, made from the works you saw.' : 'A surprise, made from the works you saw.'}</h2>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', width: '100%' }}>
+          <button type="button" aria-label={stage === 'closed' ? 'Open your blind box' : 'Your blind box opening'} onClick={open}
+            style={{ display: 'block', width: '100%', padding: 0, border: 0, background: 'none', cursor: stage === 'closed' ? 'pointer' : 'default', lineHeight: 0, animation: stage === 'closed' ? 'float 4s ease-in-out infinite' : undefined }}>
+            <video ref={film} src={`${import.meta.env.BASE_URL}art/blind-box.mp4`} poster={`${import.meta.env.BASE_URL}art/blind-box-poster.webp`} muted playsInline preload="auto" onEnded={() => setStage('open')}
+              style={{ display: 'block', width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', WebkitMaskImage: fade, maskImage: fade, WebkitMaskComposite: 'source-in', maskComposite: 'intersect' }} />
           </button>
         </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 14 }}>
-          {[0, 1, 2].map((k) => <span key={k} style={{ width: 6, height: 6, borderRadius: '50%', background: '#ECEFF6', opacity: k < taps ? 1 : 0.25, transition: 'opacity .4s' }} />)}
+        <div style={{ width: '100%', boxSizing: 'border-box', padding: '0 26px', minHeight: 58, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          {stage === 'closed' && <p className="eye" style={{ margin: 0 }}>tap the box to open it</p>}
+          {stage === 'open' && <button className="cbtn" style={{ animation: 'enter .7s both' }} onClick={inside}>See what’s on it</button>}
         </div>
-        <p className="eye" style={{ margin: '0 0 10px' }}>tap the sun three times</p>
       </div>
     );
   }
