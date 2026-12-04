@@ -26,7 +26,7 @@ function isAnswered(q: Question, a: Answer | undefined): boolean {
     case 'color': return !!a.color?.hex;
     case 'text': return !!a.text?.trim();
     case 'drawing': return !!a.image;
-    case 'trace': return !!a.choice;
+    case 'trace': return !!a.choice || !!a.text?.trim();
     case 'express': return a.mode === 'sound' ? !!a.sound : a.mode === 'face' ? !!a.image : false;
     case 'themes': return a.choice === OPEN_TO_ANYTHING || !!a.themes?.length;
   }
@@ -45,6 +45,7 @@ const TILE = (on: boolean, big: boolean): CSSProperties => ({
 const ICON = { face: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 10h.01M15 10h.01M8.5 14.5c2 2 5 2 7 0', sound: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2', skip: 'M5 12h14M13 6l6 6-6 6' };
 const BARS = 28;
 const REC_SECONDS = 5;
+let clipUrl: string | null = null; // the last recording, kept in memory only, for replay
 const fmt = (t: number) => `00:${String(Math.floor(t)).padStart(2, '0')}.${Math.floor((t % 1) * 10)}`;
 const leans = (s: SoundFeatures) => (s.variation > 0.45 ? 'MOVEMENT' : s.pitch === 'low' ? 'MEMORY' : s.pitch === 'high' ? 'IDENTITY' : s.pitch === 'noisy' ? 'MATERIAL' : 'PLACE');
 
@@ -56,7 +57,18 @@ function Recorder({ sound, onSound }: { sound?: SoundFeatures; onSound: (s: Soun
   const [kept, setKept] = useState<number[] | null>(null);
   const [err, setErr] = useState('');
   const stopRef = useRef<() => void>(() => undefined);
-  useEffect(() => () => stopRef.current(), []);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => () => { stopRef.current(); audio.current?.pause(); }, []);
+  const play = () => {
+    if (playing) { audio.current?.pause(); return setPlaying(false); }
+    if (!clipUrl) return;
+    const el = new Audio(clipUrl);
+    audio.current = el;
+    el.onended = el.onerror = () => setPlaying(false);
+    setPlaying(true);
+    el.play().catch(() => setPlaying(false));
+  };
 
   const start = async () => {
     setErr('');
@@ -88,7 +100,10 @@ function Recorder({ sound, onSound }: { sound?: SoundFeatures; onSound: (s: Soun
         mr.onstop = async () => {
           stream.getTracks().forEach((x) => x.stop());
           ctx.close();
-          const features = await analyzeSound(new Blob(chunks, { type: mr.mimeType })).catch(() => undefined);
+          const blob = new Blob(chunks, { type: mr.mimeType });
+          if (clipUrl) URL.revokeObjectURL(clipUrl);
+          clipUrl = URL.createObjectURL(blob);
+          const features = await analyzeSound(blob).catch(() => undefined);
           const step = Math.max(1, hist.length / BARS);
           setKept(Array.from({ length: BARS }, (_, i) => Math.max(...hist.slice(Math.floor(i * step), Math.floor((i + 1) * step) + 1), 0.05)));
           onSound(features ?? { duration: (performance.now() - t0) / 1000, loudness: 0.4, pitch: 'mid', variation: 0.3 });
@@ -115,8 +130,11 @@ function Recorder({ sound, onSound }: { sound?: SoundFeatures; onSound: (s: Soun
           {bars.map((b, i) => <span key={i} style={{ width: 5, height: Math.round(24 + 80 * (b / top)), borderRadius: 3, background: 'linear-gradient(180deg,#ffffff,#8fb0ff)', boxShadow: '0 0 8px rgba(150,190,255,.6)', animation: `enter .6s ${(i * 0.03).toFixed(2)}s both` }} />)}
         </div>
         <div style={{ position: 'absolute', left: 16, right: 10, bottom: 98, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10, color: '#e4f1ff' }}>
-          <span>{sound.duration.toFixed(1)} S · ENERGY {Math.round(sound.loudness * 100)}% · LEANS {leans(sound)}</span>
-          <button className="gbtn" type="button" style={{ font: `400 10px ${MONO}` }} onClick={() => { setKept(null); setT(0); setLevels(Array(BARS).fill(0)); onSound(undefined); }}>REDO</button>
+          <span style={{ minWidth: 0 }}>{sound.duration.toFixed(1)} S · {leans(sound)}</span>
+          <span style={{ display: 'flex', gap: 6 }}>
+            {clipUrl && <button className="gbtn" type="button" aria-label={playing ? 'Stop the recording' : 'Play the recording'} style={{ font: `400 10px ${MONO}`, padding: '0 12px' }} onClick={play}>{playing ? 'STOP' : 'PLAY'}</button>}
+          <button className="gbtn" type="button" style={{ font: `400 10px ${MONO}`, padding: '0 12px' }} onClick={() => { audio.current?.pause(); setPlaying(false); setKept(null); setT(0); setLevels(Array(BARS).fill(0)); onSound(undefined); }}>REDO</button>
+          </span>
         </div>
       </>
     );
@@ -137,6 +155,13 @@ function Recorder({ sound, onSound }: { sound?: SoundFeatures; onSound: (s: Soun
     </div>
   );
 }
+
+// The star map drawn over the selfie, placed on the framing oval (centre 157,100) of the 314 × 256 viewfinder.
+const FACE_STARS: [number, number, number][] = [
+  [157, 42, 2.2], [118, 78, 1.6], [196, 78, 1.6], [139, 88, 2], [175, 88, 2], [157, 110, 1.6],
+  [112, 112, 1.4], [202, 112, 1.4], [143, 128, 1.6], [171, 128, 1.6], [128, 142, 1.4], [186, 142, 1.4], [157, 160, 2.2],
+];
+const FACE_LINES = 'M157 42L118 78L112 112L128 142L157 160L186 142L202 112L196 78ZM118 78L139 88L157 110L175 88L196 78M139 88L175 88M157 110L143 128L171 128ZM143 128L128 142M171 128L186 142M157 42L139 88M157 42L175 88';
 
 /** Selfie (07): a live front-camera preview; the shutter keeps one small square frame. */
 function FaceCam({ image, onImage }: { image?: string; onImage: (image: string | undefined) => void }) {
@@ -168,18 +193,20 @@ function FaceCam({ image, onImage }: { image?: string; onImage: (image: string |
   const shoot = () => {
     const v = video.current;
     if (!v || !v.videoWidth) return;
-    const side = Math.min(v.videoWidth, v.videoHeight), c = document.createElement('canvas');
-    c.width = c.height = 384;
+    // Same crop as the preview (314 × 256), so the star map lands where the face was framed.
+    const W = 384, H = Math.round((384 * 256) / 314), k = Math.min(v.videoWidth / W, v.videoHeight / H), sw = W * k, sh = H * k;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
     const g = c.getContext('2d')!;
-    g.translate(384, 0); g.scale(-1, 1); // mirrored, like the preview
-    g.drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, 384, 384);
+    g.translate(W, 0); g.scale(-1, 1); // mirrored, like the preview
+    g.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, W, H);
     close();
     setState('off');
     onImage(c.toDataURL('image/jpeg', 0.82));
   };
   const retake = () => { onImage(undefined); void open(); };
 
-  const label = image ? 'PHOTO RECEIVED' : state === 'live' ? 'FRONT CAM · LIVE' : state === 'failed' ? 'TAP TO OPEN CAMERA' : 'STARTING CAMERA';
+  const label = image ? `FACE MAPPED · ${FACE_STARS.length} STARS` : state === 'live' ? 'FRONT CAM · LIVE' : state === 'failed' ? 'TAP TO OPEN CAMERA' : 'STARTING CAMERA';
   const ring: CSSProperties = { position: 'absolute', left: '50%', bottom: 10, width: 60, height: 60, marginLeft: -30, padding: 0, borderRadius: '50%', border: '2px solid #ffffff', background: 'none', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', overflow: 'hidden', boxShadow: '0 0 18px rgba(170,195,255,.55)' };
   const dot = <span style={{ width: 46, height: 46, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%,#ffffff,#cfdcf5 60%,#8fa3cf)' }} />;
   return (
@@ -188,6 +215,17 @@ function FaceCam({ image, onImage }: { image?: string; onImage: (image: string |
       <svg aria-hidden width="314" height="256" viewBox="0 0 314 256" style={{ position: 'absolute', left: 0, top: 0 }}>
         <path d="M105 0V256M209 0V256M0 85H314M0 171H314" stroke="#cfe6ff" strokeOpacity=".1" />
         <path d="M10 30V10H30M284 10H304V30M304 226V246H284M30 246H10V226" fill="none" stroke="#e4f1ff" strokeWidth="1.6" />
+        {image && (
+          <g>
+            <path d={FACE_LINES} pathLength={1} fill="none" stroke="#dfeaff" strokeWidth="1" strokeOpacity=".85" strokeLinejoin="round" style={{ strokeDasharray: 1, animation: 'draw 1.6s .2s ease-out both' }} />
+            {FACE_STARS.map(([x, y, r], i) => (
+              <g key={i} style={{ animation: `enter .5s ${(0.15 + i * 0.09).toFixed(2)}s both` }}>
+                <circle cx={x} cy={y} r={r * 2.6} fill="#a9c2ff" fillOpacity=".28" />
+                <path d={`M${x} ${y - r * 2.4}L${x + r * 0.5} ${y - r * 0.5}L${x + r * 2.4} ${y}L${x + r * 0.5} ${y + r * 0.5}L${x} ${y + r * 2.4}L${x - r * 0.5} ${y + r * 0.5}L${x - r * 2.4} ${y}L${x - r * 0.5} ${y - r * 0.5}Z`} fill="#ffffff" />
+              </g>
+            ))}
+          </g>
+        )}
         {!image && <><ellipse cx="157" cy="100" rx="46" ry="60" fill="none" stroke="#cfe6ff" strokeOpacity=".7" strokeDasharray="3 5" />{state !== 'live' && <path d="M157 92V108M149 100H165" stroke="#cfe6ff" strokeOpacity=".5" />}</>}
       </svg>
       <span style={{ position: 'absolute', left: 18, top: 16, fontSize: 9, color: 'rgba(228,241,255,.85)', textShadow: '0 0 6px #000' }}>{label}</span>
@@ -214,6 +252,7 @@ export function Calibrate() {
   const [answers, setAnswers] = useState<CalibrationAnswers>(session?.calibration ?? {});
   const [step, setStep] = useState(() => Math.min(session?.calibrationStep ?? 0, QUESTIONS.length - 1));
   const [busy, setBusy] = useState(false);
+  const [zoom, setZoom] = useState(false);
   // MoMA works that fly past on the loading screen: picked and preloaded up front.
   const [flyWorks] = useState(() => {
     const pool = artworks.filter((w) => !!w.image);
@@ -300,13 +339,24 @@ export function Calibrate() {
     );
   }
 
-  const mode = a?.skipped ? 'skip' : a?.mode === 'face' || a?.mode === 'sound' ? a.mode : undefined;
-  const pick = (m: 'face' | 'sound' | 'skip') =>
+  const mode = a?.skipped ? undefined : a?.mode === 'face' || a?.mode === 'sound' ? a.mode : undefined;
+  const pick = (m: 'face' | 'sound' | 'skip') => {
     setAnswers((x) => ({ ...x, expression: m === 'skip' ? { questionId: 'expression', skipped: true } : { ...x.expression, questionId: 'expression', mode: m, skipped: false } }));
+    if (m === 'skip') go(step + 1); // nothing to show for a skip: straight to the next question
+  };
 
   return (
     <>
       <StepBar step={step} total={QUESTIONS.length} onBack={() => (step > 0 ? go(step - 1) : navigate('/'))} />
+      {zoom && q.kind === 'trace' && (
+        <button type="button" aria-label="Close the closer look" onClick={() => setZoom(false)}
+          style={{ position: 'absolute', inset: 0, zIndex: 30, border: 0, padding: 16, background: 'rgba(3,4,10,.96)', cursor: 'zoom-out', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, animation: 'enter .4s both' }}>
+          {findOk && findWork?.image
+            ? <img src={findWork.image} alt="" style={{ maxWidth: '100%', maxHeight: '78%', objectFit: 'contain', borderRadius: 10, transform: `rotate(${a?.rotation ?? 0}deg)` }} />
+            : <svg width="340" height="340" viewBox="0 0 220 220" aria-hidden style={{ transform: `rotate(${a?.rotation ?? 0}deg)` }}><path d={FIND_DOTS} stroke="#ECEFF6" strokeWidth="1.8" strokeLinecap="round" /><path d={FIND_SQUARES} fill="#ffffff" /></svg>}
+          <span style={{ font: `400 10px ${MONO}`, letterSpacing: '.1em', color: 'rgba(200,222,255,.7)' }}>TAP TO CLOSE</span>
+        </button>
+      )}
       <div className="scr" key={step}>
         <h2 className="qq">{q.prompt}</h2>
 
@@ -314,33 +364,35 @@ export function Calibrate() {
           <>
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <div style={{ position: 'relative', width: 230, height: 230, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ position: 'absolute', width: 130, height: 130, borderRadius: '50%', background: `radial-gradient(circle at 34% 30%,hsl(${hue} 85% ${Math.min(94, lit + 34)}%) 0%,hsl(${hue} 72% ${lit}%) 42%,hsl(${hue} 60% ${Math.max(3, lit - 34)}%) 100%)`, filter: 'blur(34px)', opacity: 0.7, transition: 'all .5s' }} />
-                <svg role="img" aria-label="Your star" width="230" height="230" viewBox="0 0 230 230" style={{ position: 'relative', overflow: 'visible', filter: `drop-shadow(0 0 10px ${starColor}) drop-shadow(0 0 24px hsla(${hue},80%,${lit}%,.45))`, animation: 'float 5s ease-in-out infinite' }}>
+                <div aria-hidden style={{ position: 'absolute', left: -45, top: -45, width: 320, height: 320, borderRadius: '50%', pointerEvents: 'none', background: `radial-gradient(circle,hsla(${hue},85%,${Math.min(80, lit + 10)}%,.5) 0%,hsla(${hue},80%,${lit}%,.2) 36%,hsla(${hue},80%,${lit}%,0) 68%)` }} />
+                <svg role="img" aria-label="Your star" width="230" height="230" viewBox="0 0 230 230" style={{ position: 'relative', overflow: 'visible', animation: 'float 5s ease-in-out infinite' }}>
                   <g transform="rotate(-13 115 100)">
                     <path d="M-13 100A128 40 0 0 1 243 100" fill="none" stroke={starColor} strokeWidth="5" strokeOpacity=".35" />
                     <path d="M-13 100A128 40 0 0 1 243 100" fill="none" stroke="#ffffff" strokeOpacity=".4" strokeWidth="1.2" />
                     <path d="M-13 100A128 40 0 0 1 243 100" pathLength={1} fill="none" stroke="#ffffff" strokeOpacity=".6" strokeWidth="5" strokeLinecap="round" style={{ strokeDasharray: '.001 .999', animation: 'draw 4s linear infinite reverse' }} />
                   </g>
+                  <path d="M126 13L145 49L209 43L165 93L177 141L129 127L21 217L71 105L21 75L97 59Z" fill="none" stroke={starColor} strokeOpacity=".12" strokeWidth="30" strokeLinejoin="round" />
+                  <path d="M126 13L145 49L209 43L165 93L177 141L129 127L21 217L71 105L21 75L97 59Z" fill="none" stroke={starColor} strokeOpacity=".2" strokeWidth="18" strokeLinejoin="round" />
                   <path d="M126 13L145 49L209 43L165 93L177 141L129 127L21 217L71 105L21 75L97 59Z" fill={starColor} stroke={starColor} strokeWidth="8" strokeLinejoin="round" style={{ transition: 'all .5s' }} />
                   <g transform="rotate(-13 115 100)">
                     <path d="M-13 100A128 40 0 0 0 243 100" fill="none" stroke={starColor} strokeWidth="5" strokeOpacity=".45" />
                     <path d="M-13 100A128 40 0 0 0 243 100" fill="none" stroke="#ffffff" strokeOpacity=".6" strokeWidth="1.4" />
-                    <path d="M-13 100A128 40 0 0 0 243 100" pathLength={1} fill="none" stroke="#ffffff" strokeWidth="7" strokeLinecap="round" style={{ strokeDasharray: '.001 .999', animation: 'draw 4s linear infinite', filter: 'drop-shadow(0 0 5px #ffffff)' }} />
+                    <path d="M-13 100A128 40 0 0 0 243 100" pathLength={1} fill="none" stroke="#ffffff" strokeWidth="7" strokeLinecap="round" style={{ strokeDasharray: '.001 .999', animation: 'draw 4s linear infinite' }} />
                   </g>
                 </svg>
                 <input className="line" aria-label="Name your color" placeholder="Name your color" value={col?.name ?? ''} onChange={(e) => setColor(hue, lit, e.target.value)}
                   style={{ position: 'absolute', left: 15, bottom: -40, width: 200, textAlign: 'center', borderBottom: 0, font: '500 17px var(--font-display)' }} />
               </div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label className="eye" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>color
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 22, marginTop: 34 }}>
+              <label className="eye" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>color
                 <input type="range" min={0} max={360} value={hue} onChange={(e) => setColor(+e.target.value, lit)} style={{ ['--trk' as string]: 'linear-gradient(90deg,#ff6b6b,#ffd56b,#6bff9e,#6be3ff,#6b7bff,#ff6bf0,#ff6b6b)' }} />
               </label>
-              <label className="eye" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>brightness
+              <label className="eye" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>brightness
                 <input type="range" min={LIT_MIN} max={LIT_MAX} value={lit} onChange={(e) => setColor(hue, +e.target.value)} style={{ ['--trk' as string]: `linear-gradient(90deg,#000,hsl(${hue} 72% 46%),#fff)` }} />
               </label>
             </div>
-            <button className="cbtn" style={{ marginTop: 26 }} onClick={next}>Next</button>
+            <button className="cbtn" style={{ marginTop: 34 }} onClick={next}>Next</button>
           </>
         )}
 
@@ -377,44 +429,54 @@ export function Calibrate() {
 
         {q.kind === 'trace' && (
           <>
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-              <svg role="img" aria-label={findOk ? 'An artwork from MoMA’s collection' : 'A field of stars'} width="226" height="226" viewBox="0 0 220 220" style={{ transform: `rotate(${a?.rotation ?? 0}deg)`, transition: 'transform 1.1s cubic-bezier(.16,.8,.24,1)' }}>
-                <defs><clipPath id="findClip"><rect x="2.5" y="2.5" width="215" height="215" rx="17.5" /></clipPath></defs>
-                <rect x="2" y="2" width="216" height="216" rx="18" fill="#070914" />
-                {findOk && findWork?.image ? (
-                  <image href={findWork.image} x="2" y="2" width="216" height="216" preserveAspectRatio="xMidYMid slice" clipPath="url(#findClip)" style={{ animation: 'enter .8s both' }} />
-                ) : (
-                  <>
-                    <circle cx="110" cy="110" r="84" fill="none" stroke="#ECEFF6" strokeOpacity=".1" strokeDasharray="1 5" />
-                    <path d="M110 4V216M4 110H216" stroke="#ECEFF6" strokeOpacity=".06" />
-                    <path d={FIND_DOTS} stroke="#ECEFF6" strokeWidth="1.8" strokeLinecap="round" />
-                    <path d={FIND_SQUARES} fill="#ffffff" style={{ filter: 'drop-shadow(0 0 4px #a9c2ff)' }} />
-                  </>
-                )}
-                <rect x="2" y="2" width="216" height="216" rx="18" fill="none" stroke="url(#iri)" strokeOpacity=".6" />
-              </svg>
+            <div style={{ flex: 1, minHeight: 186, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+              <button type="button" aria-label="Look closer at the image" onClick={() => setZoom(true)} style={{ padding: 0, border: 0, background: 'none', cursor: 'zoom-in', lineHeight: 0 }}>
+                <svg role="img" aria-label={findOk ? 'An artwork from MoMA’s collection' : 'A field of stars'} width="180" height="180" viewBox="0 0 220 220" style={{ transform: `rotate(${a?.rotation ?? 0}deg)`, transition: 'transform 1.1s cubic-bezier(.16,.8,.24,1)' }}>
+                  <defs><clipPath id="findClip"><rect x="2.5" y="2.5" width="215" height="215" rx="17.5" /></clipPath></defs>
+                  <rect x="2" y="2" width="216" height="216" rx="18" fill="#070914" />
+                  {findOk && findWork?.image ? (
+                    <image href={findWork.image} x="2" y="2" width="216" height="216" preserveAspectRatio="xMidYMid slice" clipPath="url(#findClip)" style={{ animation: 'enter .8s both' }} />
+                  ) : (
+                    <>
+                      <circle cx="110" cy="110" r="84" fill="none" stroke="#ECEFF6" strokeOpacity=".1" strokeDasharray="1 5" />
+                      <path d="M110 4V216M4 110H216" stroke="#ECEFF6" strokeOpacity=".06" />
+                      <path d={FIND_DOTS} stroke="#ECEFF6" strokeWidth="1.8" strokeLinecap="round" />
+                      <path d={FIND_SQUARES} fill="#ffffff" />
+                    </>
+                  )}
+                  <rect x="2" y="2" width="216" height="216" rx="18" fill="none" stroke="url(#iri)" strokeOpacity=".6" />
+                </svg>
+              </button>
+              <button aria-label="Look closer at the image" type="button" className="gl" onClick={() => setZoom(true)}
+                style={{ position: 'absolute', left: 0, bottom: 4, width: 44, height: 44, borderRadius: '50%', color: '#ECEFF6', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20M10.5 8v5M8 10.5h5" /></svg>
+              </button>
               <button aria-label="Rotate image" type="button" className="gl" onClick={() => setAnswers((x) => ({ ...x, [q.id]: { ...x[q.id], questionId: q.id, artworkId: findOk ? findWork?.id : undefined, rotation: (x[q.id]?.rotation ?? 0) + 90 } }))}
                 style={{ position: 'absolute', right: 0, bottom: 4, width: 44, height: 44, borderRadius: '50%', color: '#ECEFF6', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" /></svg>
               </button>
             </div>
-            <div>
+            <input className="line" aria-label="What do you see?" placeholder="I see…" maxLength={80} value={a?.text ?? ''} style={{ marginTop: 12, flex: 'none' }}
+              onChange={(e) => { const text = e.target.value; set(q.id, { text, choice: FIND_OPTIONS.find((o) => o.label.toLowerCase() === text.trim().toLowerCase())?.id, artworkId: findOk ? findWork?.id : undefined }); }} />
+            <p className="eye" style={{ marginTop: 16 }}>or pick a suggestion</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
               {FIND_OPTIONS.map((o) => {
                 const on = a?.choice === o.id;
                 return (
-                  <button key={o.id} type="button" className="row" aria-pressed={on} onClick={() => set(q.id, { choice: o.id, text: o.label, artworkId: findOk ? findWork?.id : undefined })}
-                    style={{ color: on || !a?.choice ? '#ECEFF6' : 'rgba(236,239,246,.4)', paddingLeft: on ? 10 : 2 }}>{o.label}
-                    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden style={{ opacity: on ? 1 : 0, transition: 'opacity .4s' }}><path d="M8.5 4H15.5Q20 4 20 8.5V15.5Q20 20 15.5 20H8.5Q4 20 4 15.5V8.5Q4 4 8.5 4Z" fill="url(#cV)" /></svg>
-                  </button>
+                  <button key={o.id} type="button" className="gbtn" aria-pressed={on} onClick={() => set(q.id, { choice: o.id, text: o.label, artworkId: findOk ? findWork?.id : undefined })}
+                    style={{ minHeight: 38, ...(on ? { color: '#070914', background: '#a9c2ff', borderColor: '#a9c2ff' } : null) }}>{o.label}</button>
                 );
               })}
             </div>
-            {/* Once they answer, say what they were looking at (it sits in the gap above the button). */}
-            <div style={{ position: 'relative', height: 22, flex: 'none' }}>
-              {a?.choice && findOk && findWork && (
-                <p className="eye" style={{ position: 'absolute', left: 0, right: 0, top: 5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', animation: 'enter .6s both' }}>
-                  {findWork.artist} · {findWork.title}, {findWork.date}
-                </p>
+            {/* Once they answer, say what they were looking at. */}
+            <div style={{ flex: 'none', minHeight: 54, padding: '16px 0 18px', boxSizing: 'content-box' }}>
+              {ok && findOk && findWork && (
+                <div style={{ animation: 'enter .6s both' }}>
+                  <p className="eye" style={{ margin: 0 }}>you were looking at</p>
+                  <p style={{ margin: '8px 0 0', font: '400 13px/1.45 var(--font-body)', color: 'rgba(236,239,246,.82)' }}>
+                    <span style={{ color: '#ECEFF6', fontWeight: 500 }}>{findWork.title}</span>, {findWork.date}<br />{findWork.artist}
+                  </p>
+                </div>
               )}
             </div>
             <button className="cbtn" disabled={!ok} onClick={next}>Next</button>
@@ -426,12 +488,11 @@ export function Calibrate() {
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14 }}>
               <div className="gl" style={{ ...TERMINAL, height: 368, borderRadius: 22 }}>
                 <Scanlines />
-                {mode === 'skip' && <p style={{ position: 'absolute', left: 0, right: 0, top: 130, margin: 0, textAlign: 'center', fontSize: 11, color: 'rgba(200,222,255,.6)' }}>NO SIGNAL · THAT’S FINE</p>}
                 {mode === 'face' && <FaceCam image={a?.image} onImage={(image) => set(q.id, { mode: 'face', image })} />}
                 {mode === 'sound' && <Recorder sound={a?.sound} onSound={(s) => set(q.id, { mode: 'sound', sound: s })} />}
                 <div style={{ position: 'absolute', left: 10, right: 10, bottom: 10, display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6 }}>
                   {(['face', 'sound', 'skip'] as const).map((m) => (
-                    <button key={m} type="button" aria-pressed={mode === m} style={TILE(mode === m, !mode)} onClick={() => pick(m)}>
+                    <button key={m} type="button" aria-pressed={m === 'skip' ? !!a?.skipped : mode === m} style={TILE(m === 'skip' ? !!a?.skipped : mode === m, !mode)} onClick={() => pick(m)}>
                       <svg width={mode ? 26 : 48} height={mode ? 26 : 48} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={ICON[m]} /></svg>{m}
                     </button>
                   ))}
@@ -439,7 +500,7 @@ export function Calibrate() {
               </div>
             </div>
             <div style={{ height: 18 }} />
-            <button className="cbtn" disabled={!(mode === 'skip' || isAnswered(q, a))} onClick={next}>Next</button>
+            <button className="cbtn" disabled={!(a?.skipped || isAnswered(q, a))} onClick={next}>Next</button>
           </>
         )}
 

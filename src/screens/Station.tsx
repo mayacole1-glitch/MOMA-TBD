@@ -117,17 +117,14 @@ export function Station({ stationId }: { stationId: string }) {
         <div style={{ flex: 1, minHeight: 20 }} />
         {lit
           ? <button className="cbtn" onClick={() => navigate(upcoming ? `/station/${upcoming.artworkId}` : '/constellation')}>{upcoming ? 'Star lit · next work' : 'Star lit · see your constellation'}</button>
-          : <div style={{ height: 64 }} />}
+          : (
+            // Demo stand-in for the NFC tap at the artwork: the Zenith star lights this stop.
+            <button type="button" aria-label="I found it, light my star" onClick={light}
+              style={{ flex: 'none', alignSelf: 'flex-end', width: 64, height: 64, padding: 0, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(200,215,255,.45)', background: 'radial-gradient(circle at 35% 28%,rgba(60,70,110,.95),rgba(8,10,22,.96))', boxShadow: '0 0 26px rgba(169,194,255,.55), inset 0 1px 0 rgba(255,255,255,.25)' }}>
+              <svg width="38" height="38" viewBox="-1.08 -1.08 2.16 2.16" aria-hidden><path d={STAR_PATH} fill="url(#cV)" /></svg>
+            </button>
+          )}
       </div>
-      {/* Demo stand-in for the NFC tap at the artwork: the Zenith star lights this stop. */}
-      {!lit && (
-        <button type="button" aria-label="I found it, light my star" onClick={light}
-          style={{ position: 'absolute', right: 20, bottom: 26, zIndex: 6, width: 64, height: 64, padding: 0, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(200,215,255,.45)', background: 'radial-gradient(circle at 35% 28%,rgba(60,70,110,.95),rgba(8,10,22,.96))', boxShadow: '0 0 26px rgba(169,194,255,.55), inset 0 1px 0 rgba(255,255,255,.25)' }}>
-          <svg width="38" height="38" viewBox="-1.08 -1.08 2.16 2.16" aria-hidden style={{ filter: 'drop-shadow(0 0 5px rgba(190,210,255,.8))' }}>
-            <path d={STAR_PATH} fill="url(#cV)" />
-          </svg>
-        </button>
-      )}
     </>
   );
 }
