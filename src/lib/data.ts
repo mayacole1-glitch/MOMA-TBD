@@ -33,7 +33,39 @@ export const poolMeta = pool.meta;
 /** Human-reviewed connections (src/data/connections.json). These win over derived ones. */
 const reviewed = (reviewedJson as Omit<Connection, 'source'>[]).map((c) => ({ ...c, source: 'reviewed' as const }));
 
-const byId = new Map(artworks.map((a) => [a.id, a]));
+/**
+ * Demo only: Andy Warhol's Flowers (1964), the work engraved on the keychain in the reveal
+ * film, so demo routes can end on it. MoMA's open data does not list it as on view, so it
+ * is not in the normal pool; for the demo it is placed with the other Warhols (floor 4,
+ * gallery 412). Record from MoMA's open collection dataset (CC0), object 71491.
+ */
+export const DEMO_WORK: Artwork = {
+  ...artworks[0],
+  objectID: 71491,
+  id: 'moma-71491',
+  momaUrl: 'https://www.moma.org/collection/works/71491',
+  title: 'Flowers',
+  artist: 'Andy Warhol',
+  artists: [{ id: 6246, name: 'Andy Warhol', role: 'Artist', bio: 'American, 1928–1987', nationality: 'American', gender: 'male', born: 1928 }],
+  date: '1964',
+  dateBegin: 1964,
+  medium: 'Offset lithograph',
+  classification: 'Print',
+  floor: 4,
+  gallery: '412',
+  floorSource: 'curated',
+  image: 'https://www.moma.org/media/W1siZiIsIjEyMjcxMiJdLFsicCIsImNvbnZlcnQiLCItcmVzaXplIDEwMjR4MTAyNFx1MDAzZSJdXQ.jpg?sha=221ffcffebb4be16',
+  acquired: 1994,
+  tags: { themes: ['nature', 'color'], materials: ['ink'], forms: ['flat'], colors: [] },
+  shapeStyle: 'organic',
+  exhibitionIds: [],
+  curated: true,
+  famous: false,
+  factCard: null,
+  description: '',
+};
+
+const byId = new Map([...artworks, DEMO_WORK].map((a) => [a.id, a]));
 const exById = new Map(exhibitions.map((e) => [e.id, e]));
 export const getArtwork = (id: string) => byId.get(id);
 
