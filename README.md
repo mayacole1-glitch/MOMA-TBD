@@ -116,7 +116,7 @@ answers → profile (themes, style, color, wish word, drawings) → score all po
 
 The six Tuning In questions live in `src/lib/route/questions.ts` (final wording). Every question must be answered except "Express yourself" (a selfie), which can be skipped. Each declares which `signals` it feeds, so wording changes need no engine changes. "Pick a theme" gives chosen themes a strong pull; "Open to anything" makes picks more surprising.
 
-**Easy to walk** (`src/lib/route/compact.ts`): before picking works, the route chooses two neighbouring floors (e.g. 5 then 4), or one floor, where the visitor's best matches are. Two floors are preferred (`TWO_FLOOR_BONUS`), and each floor's best works are alternated at the top of the candidate list so the route really uses both; a single floor still wins when it matches clearly better. Stops are walked floor by floor, never 2 → 5 → 1.
+**Easy to walk** (`src/lib/route/compact.ts`): before picking works, the route chooses two neighbouring floors (e.g. 4 then 5; the lower floor always comes first), or one floor, where the visitor's best matches are. Two floors are preferred (`TWO_FLOOR_BONUS`), and each floor's best works are alternated at the top of the candidate list so the route really uses both; a single floor still wins when it matches clearly better. Stops are walked floor by floor, never 2 → 5 → 1.
 
 **Between stops** (`src/screens/StarLit.tsx`, `#/lit/<id>`): after a stop is completed, the new star lights up on the card (the line draws in from the previous star) and the next stop slides up with directions, e.g. "Go down to floor 4 · Take the stairs or an elevator down one floor, then find gallery 408" (`src/lib/route/directions.ts`). Reduced-motion settings show it without animation.
 

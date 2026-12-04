@@ -1,14 +1,14 @@
 import type { Artwork } from '../types';
 
 /**
- * Walking order: top floor down (MoMA visitors typically start high and descend),
+ * Walking order: lowest floor first, then up (visitors start near the entrance and climb),
  * then by gallery number (neighbouring numbers are neighbouring rooms; named spaces
  * like the Sculpture Garden come after the numbered galleries), then chronologically.
  * Unknown floors go last.
  */
 export function walkingOrder(works: Artwork[]): Artwork[] {
   return [...works].sort((a, b) =>
-    (b.floor ?? -1) - (a.floor ?? -1) ||
+    (a.floor ?? 99) - (b.floor ?? 99) ||
     (a.gallery ?? '\uffff').localeCompare(b.gallery ?? '\uffff', undefined, { numeric: true }) || // no gallery: end of the floor
     (a.dateBegin ?? 9999) - (b.dateBegin ?? 9999),
   );
