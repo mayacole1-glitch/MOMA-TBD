@@ -35,7 +35,7 @@ function isAnswered(q: Question, a: Answer | undefined): boolean {
 const WISH_IDEAS = ['tender', 'strange', 'golden', 'slower'];
 const LIT_MIN = 12, LIT_MAX = 82;
 const TILE = (on: boolean, big: boolean): CSSProperties => ({
-  height: big ? 252 : 80, borderRadius: 18, border: '1px solid transparent',
+  height: big ? 346 : 80, borderRadius: 18, border: '1px solid transparent',
   background: on
     ? 'linear-gradient(rgba(14,17,32,.92),rgba(14,17,32,.92)) padding-box,linear-gradient(#a9c2ff,#a9c2ff) border-box'
     : 'linear-gradient(rgba(255,255,255,.035),rgba(255,255,255,.035)) padding-box,linear-gradient(rgba(236,239,246,.12),rgba(236,239,246,.12)) border-box',
@@ -44,6 +44,7 @@ const TILE = (on: boolean, big: boolean): CSSProperties => ({
 });
 const ICON = { face: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 10h.01M15 10h.01M8.5 14.5c2 2 5 2 7 0', sound: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2', skip: 'M5 12h14M13 6l6 6-6 6' };
 const BARS = 28;
+const REC_SECONDS = 5;
 const fmt = (t: number) => `00:${String(Math.floor(t)).padStart(2, '0')}.${Math.floor((t % 1) * 10)}`;
 const leans = (s: SoundFeatures) => (s.variation > 0.45 ? 'MOVEMENT' : s.pitch === 'low' ? 'MEMORY' : s.pitch === 'high' ? 'IDENTITY' : s.pitch === 'noisy' ? 'MATERIAL' : 'PLACE');
 
@@ -62,6 +63,7 @@ function Recorder({ sound, onSound }: { sound?: SoundFeatures; onSound: (s: Soun
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const ctx = new AudioContext(), an = ctx.createAnalyser();
+      void ctx.resume();
       an.fftSize = 256;
       ctx.createMediaStreamSource(stream).connect(an);
       const mr = new MediaRecorder(stream), chunks: Blob[] = [], hist: number[] = [], buf = new Uint8Array(an.fftSize), t0 = performance.now();
@@ -75,8 +77,8 @@ function Recorder({ sound, onSound }: { sound?: SoundFeatures; onSound: (s: Soun
         hist.push(lv);
         setLevels((p) => [...p.slice(1), lv]);
         const el = (performance.now() - t0) / 1000;
-        setT(el);
-        if (el >= 10) return stop();
+        setT(Math.min(el, REC_SECONDS));
+        if (el >= REC_SECONDS) return stop();
         raf = requestAnimationFrame(tick);
       };
       const stop = () => {
@@ -109,7 +111,7 @@ function Recorder({ sound, onSound }: { sound?: SoundFeatures; onSound: (s: Soun
     const top = Math.max(...bars, 0.01);
     return (
       <>
-        <div style={{ position: 'absolute', left: 18, right: 18, top: 44, bottom: 158, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ position: 'absolute', left: 18, right: 18, top: 20, bottom: 158, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           {bars.map((b, i) => <span key={i} style={{ width: 5, height: Math.round(24 + 80 * (b / top)), borderRadius: 3, background: 'linear-gradient(180deg,#ffffff,#8fb0ff)', boxShadow: '0 0 8px rgba(150,190,255,.6)', animation: `enter .6s ${(i * 0.03).toFixed(2)}s both` }} />)}
         </div>
         <div style={{ position: 'absolute', left: 16, right: 10, bottom: 98, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10, color: '#e4f1ff' }}>
@@ -121,17 +123,86 @@ function Recorder({ sound, onSound }: { sound?: SoundFeatures; onSound: (s: Soun
   }
   // 08-express-sound.html
   return (
-    <div style={{ position: 'absolute', left: 12, right: 12, top: 40, height: 228, borderRadius: 14, overflow: 'hidden', background: 'radial-gradient(70% 80% at 50% 40%,rgba(120,150,230,.12),rgba(4,6,14,.85))' }}>
+    <div style={{ position: 'absolute', left: 12, right: 12, top: 12, height: 256, borderRadius: 14, overflow: 'hidden', background: 'radial-gradient(70% 80% at 50% 40%,rgba(120,150,230,.12),rgba(4,6,14,.85))' }}>
       <span style={{ position: 'absolute', left: 18, top: 16, fontSize: 9, color: 'rgba(228,241,255,.75)' }}>{err || (rec ? 'RECORDING' : 'READY')}</span>
       <p style={{ margin: 0, position: 'absolute', left: 0, right: 0, top: 30, textAlign: 'center', font: `500 32px/1 ${MONO}`, color: '#e4f1ff', letterSpacing: '.04em' }}>{fmt(t)}</p>
       <div aria-hidden style={{ position: 'absolute', left: 18, right: 18, top: 72, height: 72, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {levels.map((l, i) => <span key={i} style={{ width: 4, height: Math.max(3, Math.round(l * 70)), borderRadius: 2, background: rec ? '#cfe6ff' : 'rgba(207,230,255,.3)', transition: 'height .08s' }} />)}
       </div>
-      <span style={{ position: 'absolute', left: 18, bottom: 16, width: 104, fontSize: 8, lineHeight: 1.4, color: 'rgba(200,222,255,.6)' }}>{rec ? 'TAP TO STOP · THE RECORDING STAYS ON THIS PHONE' : 'TAP TO RECORD A HUM, A CLAP, A WORD'}</span>
-      <button aria-label={rec ? 'Stop recording' : 'Start recording'} type="button" onClick={() => (rec ? stopRef.current() : start())}
+      <span style={{ position: 'absolute', left: 18, bottom: 16, width: 104, fontSize: 8, lineHeight: 1.4, color: 'rgba(200,222,255,.6)' }}>{rec ? 'RECORDING 5 SECONDS · IT STAYS ON THIS PHONE' : 'TAP TO RECORD 5 SECONDS: A HUM, A CLAP, A WORD'}</span>
+      <button aria-label={rec ? 'Recording' : 'Record five seconds of sound'} disabled={rec} type="button" onClick={start}
         style={{ position: 'absolute', left: '50%', bottom: 10, width: 60, height: 60, marginLeft: -30, padding: 0, borderRadius: '50%', border: '2px solid #ffffff', background: 'none', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 0 18px rgba(255,110,130,.45)' }}>
         <span style={{ width: rec ? 22 : 44, height: rec ? 22 : 44, borderRadius: rec ? 6 : '50%', background: '#ff5a6a', transition: 'all .25s' }} />
       </button>
+    </div>
+  );
+}
+
+/** Selfie (07): a live front-camera preview; the shutter keeps one small square frame. */
+function FaceCam({ image, onImage }: { image?: string; onImage: (image: string | undefined) => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const gone = useRef(false);
+  const [state, setState] = useState<'opening' | 'live' | 'off' | 'failed'>('off');
+
+  const close = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; };
+  const open = async () => {
+    setState('opening');
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } }, audio: false });
+      if (gone.current) return s.getTracks().forEach((t) => t.stop());
+      stream.current = s;
+      if (video.current) { video.current.srcObject = s; await video.current.play().catch(() => undefined); }
+      setState('live');
+    } catch {
+      setState('failed'); // no camera or no permission: the shutter opens the phone's camera app instead
+    }
+  };
+  useEffect(() => {
+    gone.current = false;
+    if (!image) void open();
+    return () => { gone.current = true; close(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const shoot = () => {
+    const v = video.current;
+    if (!v || !v.videoWidth) return;
+    const side = Math.min(v.videoWidth, v.videoHeight), c = document.createElement('canvas');
+    c.width = c.height = 384;
+    const g = c.getContext('2d')!;
+    g.translate(384, 0); g.scale(-1, 1); // mirrored, like the preview
+    g.drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, 384, 384);
+    close();
+    setState('off');
+    onImage(c.toDataURL('image/jpeg', 0.82));
+  };
+  const retake = () => { onImage(undefined); void open(); };
+
+  const label = image ? 'PHOTO RECEIVED' : state === 'live' ? 'FRONT CAM · LIVE' : state === 'failed' ? 'TAP TO OPEN CAMERA' : 'STARTING CAMERA';
+  const ring: CSSProperties = { position: 'absolute', left: '50%', bottom: 10, width: 60, height: 60, marginLeft: -30, padding: 0, borderRadius: '50%', border: '2px solid #ffffff', background: 'none', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', overflow: 'hidden', boxShadow: '0 0 18px rgba(170,195,255,.55)' };
+  const dot = <span style={{ width: 46, height: 46, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%,#ffffff,#cfdcf5 60%,#8fa3cf)' }} />;
+  return (
+    <div style={{ position: 'absolute', left: 12, right: 12, top: 12, height: 256, borderRadius: 14, overflow: 'hidden', background: image ? `center/cover url(${image})` : 'radial-gradient(70% 80% at 50% 40%,rgba(120,150,230,.16),rgba(4,6,14,.85))' }}>
+      <video ref={video} playsInline muted autoPlay aria-label="Camera preview" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', opacity: !image && state === 'live' ? 1 : 0, transition: 'opacity .4s' }} />
+      <svg aria-hidden width="314" height="256" viewBox="0 0 314 256" style={{ position: 'absolute', left: 0, top: 0 }}>
+        <path d="M105 0V256M209 0V256M0 85H314M0 171H314" stroke="#cfe6ff" strokeOpacity=".1" />
+        <path d="M10 30V10H30M284 10H304V30M304 226V246H284M30 246H10V226" fill="none" stroke="#e4f1ff" strokeWidth="1.6" />
+        {!image && <><ellipse cx="157" cy="100" rx="46" ry="60" fill="none" stroke="#cfe6ff" strokeOpacity=".7" strokeDasharray="3 5" />{state !== 'live' && <path d="M157 92V108M149 100H165" stroke="#cfe6ff" strokeOpacity=".5" />}</>}
+      </svg>
+      <span style={{ position: 'absolute', left: 18, top: 16, fontSize: 9, color: 'rgba(228,241,255,.85)', textShadow: '0 0 6px #000' }}>{label}</span>
+      <span style={{ position: 'absolute', left: 18, bottom: 16, width: 96, fontSize: 8, lineHeight: 1.4, color: 'rgba(214,230,255,.75)', textShadow: '0 0 6px #000' }}>USED ONCE FOR YOUR ROUTE, NEVER STORED</span>
+      {image ? (
+        <button className="gbtn" type="button" onClick={retake} style={{ position: 'absolute', right: 14, bottom: 16, font: `400 10px ${MONO}` }}>RETAKE</button>
+      ) : state === 'failed' ? (
+        <label aria-label="Take a selfie" style={ring}>
+          {dot}
+          <input type="file" accept="image/*" capture="user" style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+            onChange={async (e) => { const f = e.target.files?.[0]; if (f) onImage(await shrinkImage(f, 384)); }} />
+        </label>
+      ) : (
+        <button type="button" aria-label="Take the picture" disabled={state !== 'live'} onClick={shoot} style={{ ...ring, opacity: state === 'live' ? 1 : 0.45 }}>{dot}</button>
+      )}
     </div>
   );
 }
@@ -349,34 +420,8 @@ export function Calibrate() {
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14 }}>
               <div className="gl" style={{ ...TERMINAL, height: 368, borderRadius: 22 }}>
                 <Scanlines />
-                <p style={{ position: 'absolute', left: 16, right: 16, top: 14, margin: 0, display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'rgba(200,222,255,.65)' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Led />{mode === 'face' ? 'FACE SCAN' : mode === 'sound' ? (a?.sound ? 'SIGNAL RECEIVED' : 'SOUND CHECK') : mode === 'skip' ? 'NO SIGNAL · THAT’S FINE' : 'MoMA · AWAITING SIGNAL'}</span><span>CARD {cardNo}</span>
-                </p>
-                {!mode && (
-                  <div style={{ position: 'absolute', left: 0, right: 0, top: 44, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-                    <svg width="24" height="24" viewBox="0 0 72 72" aria-hidden style={{ animation: 'spin 30s linear infinite' }}>
-                      <circle cx="36" cy="36" r="30" fill="none" stroke="#cfe6ff" strokeOpacity=".5" strokeDasharray="2 6" /><circle cx="36" cy="36" r="16" fill="none" stroke="#cfe6ff" strokeOpacity=".35" /><path d="M36 0V14M36 58V72M0 36H14M58 36H72" stroke="#cfe6ff" strokeOpacity=".7" />
-                    </svg>
-                    <p style={{ margin: 0, fontSize: 11, color: 'rgba(200,222,255,.6)' }}>CHOOSE YOUR SIGNAL</p>
-                  </div>
-                )}
-                {mode === 'face' && (
-                  <div style={{ position: 'absolute', left: 12, right: 12, top: 40, height: 228, borderRadius: 14, overflow: 'hidden', background: a?.image ? `center/cover url(${a.image})` : 'radial-gradient(70% 80% at 50% 40%,rgba(120,150,230,.16),rgba(4,6,14,.85))' }}>
-                    <svg aria-hidden width="314" height="228" viewBox="0 0 314 228" style={{ position: 'absolute', left: 0, top: 0 }}>
-                      <path d="M105 0V228M209 0V228M0 76H314M0 152H314" stroke="#cfe6ff" strokeOpacity=".1" />
-                      <path d="M10 30V10H30M284 10H304V30M304 198V218H284M30 218H10V198" fill="none" stroke="#e4f1ff" strokeWidth="1.6" />
-                      {!a?.image && <><ellipse cx="157" cy="86" rx="42" ry="54" fill="none" stroke="#cfe6ff" strokeOpacity=".7" strokeDasharray="3 5" /><path d="M157 78V94M149 86H165" stroke="#cfe6ff" strokeOpacity=".5" /></>}
-                    </svg>
-                    <span style={{ position: 'absolute', left: 18, top: 16, fontSize: 9, color: 'rgba(228,241,255,.75)' }}>{a?.image ? 'PHOTO RECEIVED' : 'FRONT CAM'}</span>
-                    <span style={{ position: 'absolute', right: 18, top: 16, fontSize: 9, color: 'rgba(228,241,255,.75)' }}>1×</span>
-                    <span style={{ position: 'absolute', left: 18, bottom: 16, width: 96, fontSize: 8, lineHeight: 1.4, color: 'rgba(200,222,255,.55)' }}>USED ONCE FOR YOUR ROUTE, NEVER STORED</span>
-                    <label aria-label={a?.image ? 'Retake the selfie' : 'Take a selfie'} style={{ position: 'absolute', left: '50%', bottom: 10, width: 60, height: 60, marginLeft: -30, borderRadius: '50%', border: '2px solid #ffffff', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', overflow: 'hidden', boxShadow: '0 0 18px rgba(170,195,255,.55)' }}>
-                      <span style={{ width: 46, height: 46, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%,#ffffff,#cfdcf5 60%,#8fa3cf)' }} />
-                      <input type="file" accept="image/*" capture="user" style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
-                        onChange={async (e) => { const f = e.target.files?.[0]; if (f) set(q.id, { mode: 'face', image: await shrinkImage(f, 384) }); }} />
-                    </label>
-                  </div>
-                )}
+                {mode === 'skip' && <p style={{ position: 'absolute', left: 0, right: 0, top: 130, margin: 0, textAlign: 'center', fontSize: 11, color: 'rgba(200,222,255,.6)' }}>NO SIGNAL · THAT’S FINE</p>}
+                {mode === 'face' && <FaceCam image={a?.image} onImage={(image) => set(q.id, { mode: 'face', image })} />}
                 {mode === 'sound' && <Recorder sound={a?.sound} onSound={(s) => set(q.id, { mode: 'sound', sound: s })} />}
                 <div style={{ position: 'absolute', left: 10, right: 10, bottom: 10, display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6 }}>
                   {(['face', 'sound', 'skip'] as const).map((m) => (
