@@ -32,20 +32,21 @@ export function Thread() {
         </div>
         <p className="eye" style={{ margin: 0 }}>{route.length} works · {about(route.length)}</p>
       </div>
-      <button className="cbtn" style={{ marginTop: 18 }} onClick={() => navigate('/tap')}>Next</button>
+      <button className="cbtn" style={{ marginTop: 18 }} onClick={() => navigate('/route')}>See your route</button>
     </div>
   );
 }
 
 const STAR_PATH = `M${STAR_OUTLINE.map(([x, y]) => `${x} ${-y}`).join('L')}Z`;
 
-/** How it works in the galleries: tap the card on the Zenith logo on each work's placard. */
+/** How it works in the galleries (shown once, after the route map): tap the card on the Zenith logo on each work's placard. */
 export function HowToTap() {
   const session = useActiveSession();
   if (!session?.route) return <NoCard />;
+  const next = firstOpen(session);
   return (
     <div className="scr" style={{ paddingTop: 100 }}>
-      <p className="eye">at each work</p>
+      <p style={{ margin: 0, font: `500 17px ${MONO}`, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a9c2ff' }}>At each work</p>
       <h2 className="qq">Tap your card against the Zenith logo on the placard.</h2>
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <svg role="img" aria-label="A star card touching the Zenith logo on an artwork's placard" width="320" height="300" viewBox="0 0 320 300" style={{ overflow: 'visible' }}>
@@ -69,7 +70,7 @@ export function HowToTap() {
         </svg>
       </div>
       <p style={{ margin: '0 0 22px', fontSize: 15, lineHeight: 1.5, color: 'rgba(236,239,246,.72)' }}>Each tap unlocks the story behind the piece and why it was chosen for you, and lights a star in your constellation.</p>
-      <button className="cbtn" onClick={() => navigate('/route')}>See your route</button>
+      <button className="cbtn" onClick={() => navigate(next ? `/station/${next.artworkId}` : '/route')}>Begin</button>
     </div>
   );
 }
@@ -94,7 +95,7 @@ export function RouteMap() {
         </FloorStack>
       </div>
       <div style={{ height: 18 }} />
-      <button className="cbtn" onClick={() => navigate(next ? `/station/${next.artworkId}` : '/constellation')}>{!started ? 'Begin' : next ? 'Continue' : 'See your constellation'}</button>
+      <button className="cbtn" onClick={() => navigate(!started && next ? '/tap' : next ? `/station/${next.artworkId}` : '/constellation')}>{!started ? 'Next' : next ? 'Continue' : 'See your constellation'}</button>
     </div>
   );
 }
