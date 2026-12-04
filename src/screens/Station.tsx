@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BackButton, MONO, Progress, Scanlines, SPARKLE_24, swatch, TERMINAL } from '../components/ui';
 import { getArtwork } from '../lib/data';
 import { askAboutWork, writeStory } from '../lib/route/story';
+import { STAR_OUTLINE } from '../components/chromeStarShape';
 import { navigate } from '../lib/router';
 import { updateActive, useActiveSession } from '../lib/session';
 import { NoCard } from './NoCard';
@@ -9,6 +10,8 @@ import { NoCard } from './NoCard';
 const INPUT = { flex: 1, minWidth: 0, height: 44, background: 'none', border: 0, outline: 'none', padding: 0, font: `400 16px ${MONO}`, color: '#e4f1ff', caretColor: '#cfe6ff', textShadow: '0 0 12px rgba(150,195,255,.5)' } as const;
 
 /** Artwork (15-artwork.html, 16-artwork-open.html). */
+const STAR_PATH = `M${STAR_OUTLINE.map(([x, y]) => `${x} ${-y}`).join('L')}Z`;
+
 export function Station({ stationId }: { stationId: string }) {
   const session = useActiveSession();
   const [open, setOpen] = useState(false);
@@ -114,8 +117,17 @@ export function Station({ stationId }: { stationId: string }) {
         <div style={{ flex: 1, minHeight: 20 }} />
         {lit
           ? <button className="cbtn" onClick={() => navigate(upcoming ? `/station/${upcoming.artworkId}` : '/constellation')}>{upcoming ? 'Star lit · next work' : 'Star lit · see your constellation'}</button>
-          : <button className="cbtn" onClick={light}>I found it · light my star</button>}
+          : <div style={{ height: 64 }} />}
       </div>
+      {/* Demo stand-in for the NFC tap at the artwork: the Zenith star lights this stop. */}
+      {!lit && (
+        <button type="button" aria-label="I found it, light my star" onClick={light}
+          style={{ position: 'absolute', right: 20, bottom: 26, zIndex: 6, width: 64, height: 64, padding: 0, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(200,215,255,.45)', background: 'radial-gradient(circle at 35% 28%,rgba(60,70,110,.95),rgba(8,10,22,.96))', boxShadow: '0 0 26px rgba(169,194,255,.55), inset 0 1px 0 rgba(255,255,255,.25)' }}>
+          <svg width="38" height="38" viewBox="-1.08 -1.08 2.16 2.16" aria-hidden style={{ filter: 'drop-shadow(0 0 5px rgba(190,210,255,.8))' }}>
+            <path d={STAR_PATH} fill="url(#cV)" />
+          </svg>
+        </button>
+      )}
     </>
   );
 }
