@@ -401,8 +401,6 @@ export function Calibrate() {
                     <path d="M-13 100A128 40 0 0 0 243 100" pathLength={1} fill="none" stroke="#ffffff" strokeWidth="7" strokeLinecap="round" style={{ strokeDasharray: '.001 .999', animation: 'draw 4s linear infinite' }} />
                   </g>
                 </svg>
-                <input className="line" aria-label="Name your color" placeholder="Name your color" value={col?.name ?? ''} onChange={(e) => setColor(hue, lit, e.target.value)}
-                  style={{ position: 'absolute', left: 15, bottom: -40, width: 200, textAlign: 'center', borderBottom: 0, font: '500 17px var(--font-display)' }} />
               </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 22, marginTop: 34 }}>
