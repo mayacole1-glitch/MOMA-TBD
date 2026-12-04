@@ -119,53 +119,84 @@ function studio(): { scene: Scene; dispose: () => void } {
   return { scene, dispose: () => made.forEach((x) => x.dispose()) };
 }
 
+const LOOP = 6; // seconds: two wide swings, then one full spin
+const ease = (x: number) => x * x * (3 - 2 * x);
+
+/**
+ * Builds the star scene on a new WebGL canvas. `pose(p, t)` sets the star for a point in the
+ * loop (p: 0..1) and the moving glints for a time (t: seconds since the start).
+ * Also used once, offline, to render the still image shown while this code loads
+ * (public/art/chrome-star-poster.webp is exactly pose(0, 0)).
+ */
+export function createStar(opts: { preserveDrawingBuffer?: boolean } = {}) {
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: opts.preserveDrawingBuffer });
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+
+  const scene = new Scene();
+  const pmrem = new PMREMGenerator(renderer);
+  const room = studio();
+  const env = pmrem.fromScene(room.scene, 0.04).texture;
+  scene.environment = env;
+
+  const camera = new PerspectiveCamera(28, 1, 0.1, 50);
+  camera.position.set(0, 0, 6.4);
+
+  // Small hot lights add the white glints that slide along the edges.
+  const hot = new PointLight(0xffffff, 45, 14); hot.position.set(0, 2.2, 3);
+  const hot2 = new PointLight(0xdfe2ff, 30, 14); hot2.position.set(-2, 2, 3);
+  scene.add(hot, hot2);
+
+  const geometry = starGeometry();
+  const chrome = new MeshStandardMaterial({ color: 0xc4c6d2, metalness: 1, roughness: 0.17 });
+  const star = new Mesh(geometry, chrome);
+  star.scale.setScalar(1.3);
+  const pivot = new Group();
+  pivot.add(star);
+  scene.add(pivot);
+
+  return {
+    renderer,
+    resize(w: number, h: number) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    },
+    pose(p: number, t: number) {
+      const turn = p > 0.72 ? ease((p - 0.72) / 0.28) : 0;
+      pivot.rotation.y = Math.sin(p * Math.PI * 4) * 0.62 * (1 - turn) + turn * Math.PI * 2;
+      pivot.rotation.x = Math.sin(p * Math.PI * 2) * 0.2;
+      pivot.rotation.z = Math.sin(p * Math.PI * 2 + 1) * 0.06;
+      pivot.position.y = Math.sin(p * Math.PI * 2) * 0.06;
+      hot.position.x = Math.sin(t / 0.9) * 2.5;
+      hot2.position.y = Math.cos(t / 1.3) * 2;
+    },
+    render: () => renderer.render(scene, camera),
+    dispose() {
+      geometry.dispose(); chrome.dispose(); env.dispose(); pmrem.dispose(); room.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    },
+  };
+}
+
 export default function ChromeStar3D({ onReady, onFail }: { onReady: () => void; onFail: () => void }) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = host.current!;
-    let renderer: WebGLRenderer;
+    let star: ReturnType<typeof createStar>;
     try {
-      renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      star = createStar();
     } catch {
       onFail();
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.outputColorSpace = SRGBColorSpace;
-    renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-    el.appendChild(renderer.domElement);
+    star.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    el.appendChild(star.renderer.domElement);
 
-    const scene = new Scene();
-    const pmrem = new PMREMGenerator(renderer);
-    const room = studio();
-    const env = pmrem.fromScene(room.scene, 0.04).texture;
-    scene.environment = env;
-
-    const camera = new PerspectiveCamera(28, 1, 0.1, 50);
-    camera.position.set(0, 0, 6.4);
-
-    // Small hot lights add the white glints that slide along the edges.
-    const hot = new PointLight(0xffffff, 45, 14); hot.position.set(0.5, 2.2, 3);
-    const hot2 = new PointLight(0xdfe2ff, 30, 14); hot2.position.set(-2, -1.5, 3);
-    scene.add(hot, hot2);
-
-    const geometry = starGeometry();
-    const chrome = new MeshStandardMaterial({ color: 0xc4c6d2, metalness: 1, roughness: 0.17 });
-    const star = new Mesh(geometry, chrome);
-    star.scale.setScalar(1.3);
-    const pivot = new Group();
-    pivot.add(star);
-    scene.add(pivot);
-
-    const resize = () => {
-      const w = el.clientWidth, h = el.clientHeight;
-      if (!w || !h) return;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-    };
+    const resize = () => { if (el.clientWidth && el.clientHeight) star.resize(el.clientWidth, el.clientHeight); };
     const ro = new ResizeObserver(resize);
     ro.observe(el);
     resize();
@@ -174,26 +205,17 @@ export default function ChromeStar3D({ onReady, onFail }: { onReady: () => void;
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
     io.observe(el);
 
+    // The loop starts from pose(0, 0), the same pose as the still image it replaces, so the
+    // swap is invisible. With reduced motion the star simply stays in that pose.
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const LOOP = 6; // seconds: two wide swings, then one full spin
-    const ease = (x: number) => x * x * (3 - 2 * x);
-    const t0 = performance.now();
+    let t0 = 0;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (!visible || document.hidden) return;
-      const p = (((now - t0) / 1000) % LOOP) / LOOP;
-      if (reduce) {
-        pivot.rotation.set(0.12, -0.35, 0);
-      } else {
-        const turn = p > 0.72 ? ease((p - 0.72) / 0.28) : 0;
-        pivot.rotation.y = Math.sin(p * Math.PI * 4) * 0.62 * (1 - turn) + turn * Math.PI * 2;
-        pivot.rotation.x = Math.sin(p * Math.PI * 2) * 0.2;
-        pivot.rotation.z = Math.sin(p * Math.PI * 2 + 1) * 0.06;
-        pivot.position.y = Math.sin(p * Math.PI * 2) * 0.06;
-        hot.position.x = Math.sin(now / 900) * 2.5;
-        hot2.position.y = Math.cos(now / 1300) * 2;
-      }
-      renderer.render(scene, camera);
+      if (!t0) t0 = now;
+      const t = reduce ? 0 : (now - t0) / 1000;
+      star.pose((t % LOOP) / LOOP, t);
+      star.render();
       if (!ready) { ready = true; onReady(); }
     };
     raf = requestAnimationFrame(frame);
@@ -202,9 +224,7 @@ export default function ChromeStar3D({ onReady, onFail }: { onReady: () => void;
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
-      geometry.dispose(); chrome.dispose(); env.dispose(); pmrem.dispose(); room.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
+      star.dispose();
     };
   }, [onReady, onFail]);
 

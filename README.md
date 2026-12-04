@@ -101,7 +101,7 @@ The app copies the team's static UI (23 screens, `01-opening.html` … `23-card.
 
 ## Start screen
 
-`src/screens/Home.tsx` shows the chrome shooting star on a starry sky. The star is real 3D, built in code by `src/components/ChromeStar3D.tsx` (three.js): the outline in `chromeStarShape.ts` is inflated into a smooth solid that is identical on both sides, in mirror chrome reflecting a small studio of white, blue and violet light strips. It swings and spins on a 6 s loop. three.js is in its own chunk and loads after the screen appears; until then, and on phones without WebGL, the PNG version (`public/art/chrome-star.webp`) with CSS animation is shown. To change the shape, edit the outline points; to change the look, edit the light panels in `studio()`.
+`src/screens/Home.tsx` shows the chrome shooting star on a starry sky. The star is real 3D, built in code by `src/components/ChromeStar3D.tsx` (three.js): the outline in `chromeStarShape.ts` is inflated into a smooth solid that is identical on both sides, in mirror chrome reflecting a small studio of white, blue and violet light strips. It swings and spins on a 6 s loop. three.js is in its own chunk and starts loading as soon as the screen mounts. Until it is ready, and on phones without WebGL, a still of the same 3D star is shown (`public/art/chrome-star-poster.webp`). The still is the star's starting pose, `pose(0, 0)`, and the live animation starts from that pose, so the swap can't be seen. If the shape or lighting changes, re-render the still with `createStar({ preserveDrawingBuffer: true })` at 720 × 720. To change the shape, edit the outline points; to change the look, edit the light panels in `studio()`.
 
 Titles use Michroma (`--font-display` in `tokens.css`); body text uses Inter.
 

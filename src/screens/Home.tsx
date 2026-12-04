@@ -1,9 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { SPARKLE_24 } from '../components/ui';
 import { href } from '../lib/router';
 import { resetCard, useActiveSession, resumePath } from '../lib/session';
 
-// The real 3D star (three.js) loads after the screen is up; the PNG shows until then.
+// The live 3D star (three.js) is a separate file, so the rest of the app doesn't wait for it.
 const ChromeStar3D = lazy(() => import('../components/ChromeStar3D'));
 
 /** Opening (01-opening.html), with the team's 3D chrome star where the design's flare was. */
@@ -19,11 +19,13 @@ export function Home() {
     setLastCard(session.cardId);
     resetCard(session.cardId);
   };
-  const star = `${import.meta.env.BASE_URL}art/chrome-star.webp`;
-  const [mode, setMode] = useState<'png' | 'loading' | '3d'>('png');
-  useEffect(() => { const t = setTimeout(() => setMode((m) => (m === 'png' ? 'loading' : m)), 300); return () => clearTimeout(t); }, []);
+  // What shows first is a still of the 3D star in its starting pose; the live 3D star loads
+  // straight away and takes over from that same pose, so the swap is invisible. If 3D can't
+  // run on this phone, the still stays.
+  const poster = `${import.meta.env.BASE_URL}art/chrome-star-poster.webp`;
+  const [mode, setMode] = useState<'loading' | '3d' | 'still'>('loading');
   const onReady = useCallback(() => setMode('3d'), []);
-  const onFail = useCallback(() => setMode('png'), []);
+  const onFail = useCallback(() => setMode('still'), []);
   const sp = (x: number, y: number, s: number, delay: number) => (
     <svg className="hero__sparkle" width={s} height={s} viewBox="0 0 24 24" aria-hidden style={{ left: x - s / 2, top: y - s / 2, animationDelay: `${delay}s` }}>
       <path d={SPARKLE_24} fill="url(#liq)" stroke="#ffffff" strokeOpacity=".95" strokeWidth=".7" />
@@ -41,12 +43,14 @@ export function Home() {
       )}
       <div className="hero">
         <div className="hero__halo" />
-        {mode !== '3d' && <div className="hero__png"><img src={star} alt="" /></div>}
-        {mode !== 'png' && (
-          <div className="hero__gl" style={{ opacity: mode === '3d' ? 1 : 0 }}>
-            <Suspense fallback={null}><ChromeStar3D onReady={onReady} onFail={onFail} /></Suspense>
-          </div>
-        )}
+        <div className="hero__gl">
+          {mode !== '3d' && <img className="hero__poster" src={poster} alt="" width={720} height={720} fetchPriority="high" />}
+          {mode !== 'still' && (
+            <div className="hero__canvas" style={{ opacity: mode === '3d' ? 1 : 0 }}>
+              <Suspense fallback={null}><ChromeStar3D onReady={onReady} onFail={onFail} /></Suspense>
+            </div>
+          )}
+        </div>
         {sp(74, 44, 34, 0)}{sp(104, 70, 16, 1.1)}{sp(292, 236, 26, 0.6)}{sp(268, 262, 14, 1.9)}
       </div>
       <h1 className="chr" style={{ margin: '26px 0 0', font: '400 32px/1.12 var(--font-title)', letterSpacing: '.02em' }}>Invisible<br />Thread</h1>
