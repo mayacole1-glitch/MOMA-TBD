@@ -3,7 +3,7 @@ import { DemoFaces, Flip, KeychainBack, KeychainFront } from '../components/Star
 import { isDemo } from '../lib/config';
 import { getArtwork } from '../lib/data';
 import { updateActive, useActiveSession } from '../lib/session';
-import { drawStarCard, saveBlob } from '../lib/shareImage';
+import { drawStarCard, saveBlob, shareBlob } from '../lib/shareImage';
 import type { RouteStop, Session } from '../lib/types';
 import { NoCard } from './NoCard';
 
@@ -38,6 +38,7 @@ export function Reveal() {
   const film = useRef<HTMLVideoElement>(null);
   const star = useRef<HTMLDivElement>(null);
   const [note, setNote] = useState('');
+  const [done, setDone] = useState(false);
   const faces = useFaces(session);
   const own = !!session && !filmKeychain(session);
 
@@ -74,30 +75,62 @@ export function Reveal() {
     }).catch(() => undefined);
   };
 
-  // "Save my star": both sides of the keychain as one picture.
+  // The digital file of the engraving: both sides of the keychain as one picture.
+  const visited = Math.max(0, ...session.route.map((s) => s.completedAt ?? 0)) || session.createdAt;
+  const date = new Date(visited).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const fileName = `my-zenith-star-${new Date(visited).toISOString().slice(0, 10)}.png`;
+  const picture = () => {
+    const svgs = star.current?.querySelectorAll('svg');
+    return drawStarCard({
+      front: own && svgs?.[0] ? svgs[0] : `${import.meta.env.BASE_URL}art/demo-keychain-front.webp`,
+      back: own && svgs?.[1] ? svgs[1] : `${import.meta.env.BASE_URL}art/demo-keychain-back.webp`,
+      persona: session.persona, date,
+    });
+  };
   const save = async () => {
     setNote('MAKING YOUR PICTURE…');
-    try {
-      const svgs = star.current?.querySelectorAll('svg');
-      const visited = Math.max(0, ...session.route!.map((s) => s.completedAt ?? 0)) || session.createdAt;
-      const date = new Date(visited).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-      const blob = await drawStarCard({
-        front: own && svgs?.[0] ? svgs[0] : `${import.meta.env.BASE_URL}art/demo-keychain-front.webp`,
-        back: own && svgs?.[1] ? svgs[1] : `${import.meta.env.BASE_URL}art/demo-keychain-back.webp`,
-        persona: session.persona, date,
-      });
-      saveBlob(blob, `my-zenith-star-${new Date(visited).toISOString().slice(0, 10)}.png`);
-      setNote('SAVED TO YOUR DOWNLOADS');
-    } catch {
-      setNote('COULDN’T MAKE THE PICTURE · TRY AGAIN');
-    }
+    try { saveBlob(await picture(), fileName); setNote('SAVED TO YOUR DOWNLOADS'); }
+    catch { setNote('COULDN’T MAKE THE PICTURE · TRY AGAIN'); }
   };
+  const share = async () => {
+    setNote('MAKING YOUR PICTURE…');
+    try {
+      const blob = await picture();
+      if (await shareBlob(blob, fileName, `My star from MoMA, ${date}`)) setNote('');
+      else { saveBlob(blob, fileName); setNote('SHARING ISN’T AVAILABLE IN THIS BROWSER · SAVED INSTEAD'); }
+    } catch { setNote('COULDN’T MAKE THE PICTURE · TRY AGAIN'); }
+  };
+  // Engrave: note that this visitor wants their star made, then close the visit with a keepsake message.
+  const engrave = () => { updateActive((s) => { s.engraveRequestedAt = Date.now(); }); setDone(true); };
+  const found = session.route.filter((s) => s.status === 'completed');
+  const floors = [...new Set(found.map((s) => getArtwork(s.artworkId)?.floor).filter((f): f is number => f != null))].sort((x, y) => x - y);
 
   // Soft edges on all four sides, so the film melts into the night sky.
   const fade = 'linear-gradient(180deg,transparent 0,#000 9%,#000 91%,transparent 100%),linear-gradient(90deg,transparent 0,#000 8%,#000 92%,transparent 100%)';
   const starOut = own && (stage === 'rise' || stage === 'open');
   const base = import.meta.env.BASE_URL;
   return (
+    <>
+    {done && (
+      <div role="dialog" aria-modal="true" aria-label="Your visit, complete" onClick={() => setDone(false)}
+        style={{ position: 'absolute', inset: 0, zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22, background: 'rgba(3,4,10,.78)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', animation: 'enter .35s both' }}>
+        <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', boxSizing: 'border-box', padding: '28px 22px 22px', borderRadius: 24, textAlign: 'center', border: '1px solid rgba(169,194,255,.4)', background: 'linear-gradient(180deg,rgba(22,27,52,.97),rgba(9,11,24,.98))', boxShadow: '0 30px 80px rgba(0,0,0,.7), 0 0 60px rgba(140,160,255,.22)', animation: 'rise .7s cubic-bezier(.2,.8,.2,1) both' }}>
+          <svg width="150" height="34" viewBox="0 0 150 34" aria-hidden style={{ display: 'block', margin: '0 auto 14px' }}>
+            <path d="M8 22L40 10L75 20L110 8L142 18" fill="none" stroke="#a9c2ff" strokeOpacity=".7" pathLength={1} style={{ strokeDasharray: 1, animation: 'draw 1.6s .3s ease both' }} />
+            {[[8, 22, 5], [40, 10, 6], [75, 20, 8], [110, 8, 6], [142, 18, 5]].map(([x, y, r], k) => (
+              <path key={k} d={`M${x} ${y - r}Q${x + r * 0.2} ${y - r * 0.2} ${x + r} ${y}Q${x + r * 0.2} ${y + r * 0.2} ${x} ${y + r}Q${x - r * 0.2} ${y + r * 0.2} ${x - r} ${y}Q${x - r * 0.2} ${y - r * 0.2} ${x} ${y - r}Z`} fill="#ffffff" style={{ transformBox: 'fill-box', transformOrigin: 'center', animation: `pop .7s ${(0.3 + k * 0.18).toFixed(2)}s both` }} />
+            ))}
+          </svg>
+          <p className="eye" style={{ margin: 0 }}>MoMA · {date}</p>
+          <h2 className="chr" style={{ margin: '12px 0 0', font: '700 30px/1.05 var(--font-display)', letterSpacing: '-.02em' }}>Your constellation is complete.</h2>
+          <p style={{ margin: '14px 0 0', font: '500 17px/1.3 var(--font-display)', color: '#a9c2ff' }}>{session.persona ?? 'The Keeper of Echoes'}</p>
+          <p style={{ margin: '14px 0 0', fontSize: 14, lineHeight: 1.55, color: 'rgba(236,239,246,.78)' }}>
+            You found {found.length} {found.length === 1 ? 'work' : 'works'}{floors.length ? ` across ${floors.length === 1 ? `floor ${floors[0]}` : `floors ${floors.slice(0, -1).join(', ')} and ${floors[floors.length - 1]}`}` : ''} and lit a star for each one. Your star is on its way to the engraver. Collect it at the Zenith desk on your way out, and carry this sky with you.
+          </p>
+          <button className="cbtn" style={{ marginTop: 22 }} onClick={() => setDone(false)}>Done</button>
+        </div>
+      </div>
+    )}
     <div className="scr" style={{ alignItems: 'center', textAlign: 'center', paddingTop: 96, paddingLeft: 0, paddingRight: 0 }}>
       <h2 className="qq" style={{ padding: '0 26px', minHeight: 68 }}>{stage === 'open' ? 'Your star, made from the works you saw.' : 'A surprise, made from the works you saw.'}</h2>
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', width: '100%' }}>
@@ -120,7 +153,18 @@ export function Reveal() {
         {stage === 'closed' && <p className="eye" style={{ margin: '0 0 22px' }}>tap the box to open it</p>}
         {stage === 'open' && <p className="eye" role="status" style={{ margin: 0, animation: 'enter .7s both' }}>{note || (own ? 'tap the star to turn it over' : '\u00a0')}</p>}
         {stage === 'open' && <button className="cbtn" style={{ animation: 'enter .7s both' }} onClick={save}>Save my star</button>}
+        {stage === 'open' && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, animation: 'enter .7s .1s both' }}>
+            <button className="gbtn" type="button" onClick={share} style={{ minHeight: 40, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 15V4M8 8l4-4 4 4M6 12v7h12v-7" /></svg>Share
+            </button>
+            <button className="gbtn" type="button" onClick={engrave} style={{ minHeight: 40, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3v8M9 8l3 3 3-3M4 15h3M10.5 15h3M17 15h3M5 20h14" /></svg>Engrave
+            </button>
+          </div>
+        )}
       </div>
     </div>
+    </>
   );
 }

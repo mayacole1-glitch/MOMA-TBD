@@ -145,6 +145,8 @@ export interface Session {
   /** "Your thread says you are…": a short title for the visitor, from their answers. */
   persona?: string;
   sharedStops: SharedStop[];
+  /** When the visitor pressed Engrave on the final screen (their star is wanted at the engraver). */
+  engraveRequestedAt?: number;
   /** Charm design (Claude or fallback), cached until the completed stops change. */
   finalShape: {
     params: import('./laser/charm').CharmParams;
