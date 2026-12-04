@@ -13,7 +13,7 @@ MoMA × Anthropic Creative Sprint prototype. Visitors tap an NFC aluminum card, 
 | 3 | Route generation (Claude) | ✅ engine + fallback; live Claude needs the Worker |
 | 4 | Constellation and stations | |
 | 5 | Shared stops | |
-| 6 | Blind box and shape generation | ✅ Claude-designed charm; box animation to do |
+| 6 | Blind box and shape generation | ✅ Reveal film + star keychain (front constellation, back 1–3 works) |
 | 7 | Laser export | collage + charm SVG ✅ |
 | 8 | Demo polish | |
 
@@ -99,7 +99,7 @@ The app copies the team's static UI (23 screens, `01-opening.html` … `23-card.
 - `src/components/ui.tsx`: the stage (shared gradients, star field), back button, progress constellation, stacked-floor map, constellation points.
 - **Fonts** (as designed): Michroma for the opening title, Syne for headings, Geist for body, Geist Mono for labels.
 - **Screens:** `Home` (opening, with the 3D star), `Calibrate` (six prompts and the loading screen), `Journey.tsx` (your thread, route map, museum map, star lit, constellation, mission log), `Station` (artwork), `Reveal.tsx` (blind box, collage, keepsake card). Admin and laser export keep a plain layout.
-- **Flow:** opening → 6 prompts → charting → your thread → route → artwork ⇄ map → star lit (moves on by itself) → … → constellation → log → blind box (three taps) → collage → keepsake card.
+- **Flow:** opening → 6 prompts → charting → your thread → route → artwork ⇄ map → star lit (moves on by itself) → … → constellation → log → blind box (the team's reveal film) → star keychain (`src/components/StarKeychain.tsx`, tap to turn). **Two versions:** with `?demo=1` the film plays in full and the keepsake is the film's own keychain; without it the film stops once the box is open and the visitor's own star rises out (front: their constellation, back: one to three of their works), turns over, and is kept as the keepsake.
 - **New data:** the visitor's title ("The Keeper of Tender Nights", from Claude, with a fallback), a thought and a question per work (Claude answers from MoMA's records), seven threads with one pick, face or sound or skip, and four fixed answers for the star field.
 - **"What do you see hiding in this image?"** shows a real MoMA work in a rounded square: one of 50 abstract or ambiguous works hand-picked from the on-view pool (`src/lib/route/findWorks.ts`, by MoMA object ID), chosen at random each time the questions start and never the same twice in a row. The image comes from moma.org (the dataset's link); its artist and title appear once the visitor answers, and Claude is told which work they were shown. If the image can't load, the design's drawn star field is shown instead.
 - `src/lib/floorplan.ts` places each star near its gallery, read off MoMA's floor plans (`public/floors/`).
@@ -116,7 +116,7 @@ answers → profile (themes, style, color, wish word, drawings) → score all po
 
 The six Tuning In questions live in `src/lib/route/questions.ts` (final wording). Every question must be answered except "Express yourself" (a selfie), which can be skipped. Each declares which `signals` it feeds, so wording changes need no engine changes. "Pick a theme" gives chosen themes a strong pull; "Open to anything" makes picks more surprising.
 
-**Easy to walk** (`src/lib/route/compact.ts`): before picking works, the route chooses one floor, or two neighbouring floors (e.g. 5 then 4), where the visitor's best matches are; a single floor wins unless two floors match clearly better. Stops are then ordered top floor first and by gallery number, so the visitor moves through neighbouring rooms.
+**Easy to walk** (`src/lib/route/compact.ts`): before picking works, the route chooses two neighbouring floors (e.g. 5 then 4), or one floor, where the visitor's best matches are. Two floors are preferred (`TWO_FLOOR_BONUS`), and each floor's best works are alternated at the top of the candidate list so the route really uses both; a single floor still wins when it matches clearly better. Stops are walked floor by floor, never 2 → 5 → 1.
 
 **Between stops** (`src/screens/StarLit.tsx`, `#/lit/<id>`): after a stop is completed, the new star lights up on the card (the line draws in from the previous star) and the next stop slides up with directions, e.g. "Go down to floor 4 · Take the stairs or an elevator down one floor, then find gallery 408" (`src/lib/route/directions.ts`). Reduced-motion settings show it without animation.
 
