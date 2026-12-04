@@ -40,6 +40,8 @@ Write this URL to each tag (one unique `cardId` per card):
 https://mayacole1-glitch.github.io/MOMA-TBD/#/card/<cardId>
 ```
 
+The same tag drives the whole demo. The first tap opens the questions. Once the route exists, every tap lights the next star and plays the transition (standing in for a reader at each artwork); after the last star, a tap opens the blind box. Two reads within four seconds count as one tap.
+
 ## Deploy (GitHub Pages)
 
 1. Push to `main`. `.github/workflows/deploy.yml` builds and deploys.
