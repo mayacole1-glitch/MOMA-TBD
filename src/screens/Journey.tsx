@@ -6,7 +6,7 @@ import { getArtwork } from '../lib/data';
 import { FLOOR_CAPTION } from '../lib/floorplan';
 import { navigate } from '../lib/router';
 import { useActiveSession } from '../lib/session';
-import type { Session } from '../lib/types';
+import type { Artwork, Session } from '../lib/types';
 import { NoCard } from './NoCard';
 
 /* Screens between the questions and the blind box: 13-thread, 14-route, 17-map, 18-star-lit,
@@ -73,19 +73,46 @@ function TapPopup({ onBegin, onClose }: { onBegin: () => void; onClose: () => vo
   );
 }
 
+/** Where the next work is: floor and gallery. Tap anywhere (or the button) to close it and open that work. */
+function HeadToPopup({ art, onGo, label = 'Next star' }: { art: Artwork; onGo: () => void; label?: string }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Where your next work is" onClick={onGo}
+      style={{ position: 'absolute', inset: 0, zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22, background: 'rgba(3,4,10,.72)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', animation: 'enter .35s both', cursor: 'pointer' }}>
+      <div style={{ width: '100%', boxSizing: 'border-box', padding: '24px 22px 22px', borderRadius: 24, border: '1px solid rgba(169,194,255,.4)', background: 'linear-gradient(180deg,rgba(22,27,52,.97),rgba(9,11,24,.98))', boxShadow: '0 30px 80px rgba(0,0,0,.7), 0 0 50px rgba(140,160,255,.18)', animation: 'rise .6s cubic-bezier(.2,.8,.2,1) both' }}>
+        <p style={{ margin: 0, font: `500 17px ${MONO}`, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a9c2ff' }}>{label}</p>
+        <h2 className="qq" style={{ fontSize: 30, marginTop: 10 }}>
+          {art.floor == null ? 'Ask a guard where to find your next work.'
+            : art.gallery ? <>Head to floor {art.floor},<br />{/^\d/.test(art.gallery) ? `gallery ${art.gallery}` : art.gallery}.</>
+            : <>Head to floor {art.floor}.</>}
+        </h2>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center', margin: '20px 0 22px' }}>
+          <div style={{ flex: 'none', width: 64, height: 64, borderRadius: 12, ...swatch(art), border: '1px solid rgba(255,255,255,.18)' }} />
+          <p style={{ margin: 0, minWidth: 0, fontSize: 14, lineHeight: 1.45, color: 'rgba(236,239,246,.8)' }}>
+            <span style={{ color: '#ECEFF6', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' } as CSSProperties}>{art.title}</span>
+            {art.artist.split(',')[0]}
+          </p>
+        </div>
+        <button className="cbtn" onClick={onGo}>I’m on my way</button>
+      </div>
+    </div>
+  );
+}
+
 /** 14-route.html */
 export function RouteMap() {
   const session = useActiveSession();
-  const [tip, setTip] = useState(false);
+  const [tip, setTip] = useState<'tap' | 'where' | null>(null);
   if (!session?.route) return <NoCard />;
   const route = session.route;
   const pts = routePoints(route, getArtwork);
   const floors = [...new Set(route.map((s) => getArtwork(s.artworkId)?.floor).filter((f) => f != null))];
   const next = firstOpen(session);
   const started = route.some((s) => s.status !== 'upcoming');
+  const nextArt = next ? getArtwork(next.artworkId) : undefined;
   return (
     <>
-    {tip && next && <TapPopup onClose={() => setTip(false)} onBegin={() => navigate(`/station/${next.artworkId}`)} />}
+    {tip === 'tap' && next && <TapPopup onClose={() => setTip(null)} onBegin={() => setTip('where')} />}
+    {tip === 'where' && nextArt && <HeadToPopup art={nextArt} label={started ? 'Next star' : 'First star'} onGo={() => navigate(`/station/${nextArt.id}`)} />}
     <div className="scr" style={{ paddingTop: 100 }}>
       <h2 className="qq">Your course through MoMA is set.</h2>
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
@@ -96,7 +123,7 @@ export function RouteMap() {
         </FloorStack>
       </div>
       <div style={{ height: 18 }} />
-      <button className="cbtn" onClick={() => (!started && next ? setTip(true) : navigate(next ? `/station/${next.artworkId}` : '/constellation'))}>{!started ? 'Next' : next ? 'Continue' : 'See your constellation'}</button>
+      <button className="cbtn" onClick={() => (next ? setTip(started ? 'where' : 'tap') : navigate('/constellation'))}>{!started ? 'Next' : next ? 'Continue' : 'See your constellation'}</button>
     </div>
     </>
   );
@@ -165,27 +192,7 @@ export function StarLit({ stationId }: { stationId: string }) {
   const litPath = pts.filter((_, k) => route[k].status === 'completed');
   return (
     <>
-    {where && nextArt && (
-      <div role="dialog" aria-modal="true" aria-label="Where your next work is" onClick={go}
-        style={{ position: 'absolute', inset: 0, zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22, background: 'rgba(3,4,10,.72)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', animation: 'enter .35s both', cursor: 'pointer' }}>
-        <div style={{ width: '100%', boxSizing: 'border-box', padding: '24px 22px 22px', borderRadius: 24, border: '1px solid rgba(169,194,255,.4)', background: 'linear-gradient(180deg,rgba(22,27,52,.97),rgba(9,11,24,.98))', boxShadow: '0 30px 80px rgba(0,0,0,.7), 0 0 50px rgba(140,160,255,.18)', animation: 'rise .6s cubic-bezier(.2,.8,.2,1) both' }}>
-          <p style={{ margin: 0, font: `500 17px ${MONO}`, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a9c2ff' }}>Next star</p>
-          <h2 className="qq" style={{ fontSize: 30, marginTop: 10 }}>
-            {nextArt.floor == null ? 'Ask a guard where to find your next work.'
-              : nextArt.gallery ? <>Head to floor {nextArt.floor},<br />{/^\d/.test(nextArt.gallery) ? `gallery ${nextArt.gallery}` : nextArt.gallery}.</>
-              : <>Head to floor {nextArt.floor}.</>}
-          </h2>
-          <div style={{ display: 'flex', gap: 14, alignItems: 'center', margin: '20px 0 22px' }}>
-            <div style={{ flex: 'none', width: 64, height: 64, borderRadius: 12, ...swatch(nextArt), border: '1px solid rgba(255,255,255,.18)' }} />
-            <p style={{ margin: 0, minWidth: 0, fontSize: 14, lineHeight: 1.45, color: 'rgba(236,239,246,.8)' }}>
-              <span style={{ color: '#ECEFF6', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' } as CSSProperties}>{nextArt.title}</span>
-              {nextArt.artist.split(',')[0]}
-            </p>
-          </div>
-          <button className="cbtn" onClick={go}>I’m on my way</button>
-        </div>
-      </div>
-    )}
+    {where && nextArt && <HeadToPopup art={nextArt} onGo={go} />}
     <div className="scr" style={{ paddingTop: 100 }} onClick={go}>
       <p className="eye">star {done} of {route.length}</p>
       <h2 className="qq">Star lit.</h2>
