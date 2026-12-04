@@ -44,6 +44,7 @@ const TILE = (on: boolean, big: boolean): CSSProperties => ({
 });
 const ICON = { face: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 10h.01M15 10h.01M8.5 14.5c2 2 5 2 7 0', sound: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2', skip: 'M5 12h14M13 6l6 6-6 6' };
 const BARS = 28;
+const CHARTING_MIN_MS = 4500;
 const REC_SECONDS = 5;
 let clipUrl: string | null = null; // the last recording, kept in memory only, for replay
 const fmt = (t: number) => `00:${String(Math.floor(t)).padStart(2, '0')}.${Math.floor((t % 1) * 10)}`;
@@ -317,7 +318,8 @@ export function Calibrate() {
     let final = given;
     const exp = final.expression;
     if (exp && !exp.skipped) final = { ...final, expression: exp.mode === 'sound' ? { ...exp, image: undefined } : { ...exp, sound: undefined } };
-    const result = await generateRoute(final, session.cardId);
+    // The "Charting your constellation…" screen always gets its moment, even when the route is ready at once (demo mode).
+    const [result] = await Promise.all([generateRoute(final, session.cardId), new Promise((r) => setTimeout(r, CHARTING_MIN_MS))]);
     if (result.error) console.warn('Route fell back:', result.error);
     // Privacy: the selfie is used once for the route and never stored.
     const stored = structuredClone(final);
