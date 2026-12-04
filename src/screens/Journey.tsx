@@ -161,7 +161,6 @@ export function MapScreen({ stationId }: { stationId: string }) {
       <a className="gbtn" href="https://www.moma.org/visit/guide/map" target="_blank" rel="noopener" style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, marginBottom: 10, borderRadius: 14, textDecoration: 'none', color: '#dfe7ff', font: `400 11px ${MONO}`, letterSpacing: '.08em' }}>
         OPEN MoMA’S OFFICIAL MAP <span aria-hidden>↗</span>
       </a>
-      <button className="cbtn" onClick={back}>Back to the artwork</button>
     </div>
   );
 }
