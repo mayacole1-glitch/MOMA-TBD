@@ -20,7 +20,7 @@ export function Thread() {
   const route = session.route;
   return (
     <div className="scr">
-      <p className="eye">the stars say you are</p>
+      <p className="eye">The stars say you are</p>
       <h2 className="chr" style={{ margin: '14px 0 0', font: '700 36px/1.02 var(--font-display)', letterSpacing: '-.02em' }}>{session.persona ?? 'The Keeper of Echoes'}</h2>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: 10, width: '100%' }}>
