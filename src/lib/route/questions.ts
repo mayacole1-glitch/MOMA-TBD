@@ -52,7 +52,7 @@ export const FIND_OPTIONS = [
 ];
 
 export const QUESTIONS: Question[] = [
-  { id: 'color', title: 'Choose a color', prompt: 'Choose a color that feels like you right now.', action: 'Set the hue and brightness; optionally name the color.', kind: 'color', signals: ['color'] },
+  { id: 'color', title: 'Choose a color', prompt: 'Make a color that expresses you right now.', action: 'Set the hue and brightness; optionally name the color.', kind: 'color', signals: ['color'] },
   { id: 'wish', title: 'Wish word', prompt: 'I wish everything were a little more…', action: 'Type one word, or pick a suggestion.', kind: 'text', signals: ['wish', 'style', 'themes'] },
   { id: 'atmosphere', title: 'Drawing', prompt: 'Draw the first thing that comes to mind.', action: 'Draw with a finger.', kind: 'drawing', signals: ['image', 'themes'] },
   { id: 'unexpected', title: 'What do you see', prompt: 'What do you see hiding in this image?', action: 'Turn the star field and pick what you see.', kind: 'trace', signals: ['themes', 'style'], options: FIND_OPTIONS },
