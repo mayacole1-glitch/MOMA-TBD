@@ -15,6 +15,8 @@ export interface ClaudeRequest {
   schema: object;
   maxTokens?: number;
   timeoutMs?: number;
+  /** Make the call even in demo mode (visitor questions: there is no canned answer for those). */
+  evenInDemo?: boolean;
 }
 
 export class ClaudeUnavailable extends Error {}
@@ -30,7 +32,8 @@ export function imageBlock(dataUrl: string): ContentBlock | null {
 }
 
 export async function callClaudeJson<T>(req: ClaudeRequest): Promise<T> {
-  if (!canCallClaude()) throw new ClaudeUnavailable('Claude is not configured, offline, or in demo mode');
+  const reachable = req.evenInDemo ? !!getWorkerUrl() && navigator.onLine !== false : canCallClaude();
+  if (!reachable) throw new ClaudeUnavailable('Claude is not configured, offline, or in demo mode');
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), req.timeoutMs ?? CLAUDE_TIMEOUT_MS);
   try {

@@ -151,7 +151,8 @@ export async function askAboutWork(artworkId: string, question: string): Promise
       content: [{ type: 'text', text: `FACTS\n${storyFacts(art)}\n\nQUESTION: ${question.slice(0, 300)}` }],
       schema: { type: 'object', additionalProperties: false, required: ['answer'], properties: { answer: { type: 'string' } } },
       maxTokens: 300,
-      timeoutMs: 12000,
+      timeoutMs: 20000,
+      evenInDemo: true, // the demo's routes are canned, but a visitor's question needs a real answer
     });
     const a = cleanText(r.answer ?? '');
     if (!a) throw new Error('empty');
