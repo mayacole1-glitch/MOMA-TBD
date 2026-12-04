@@ -80,7 +80,7 @@ def write_ai(path, w, h, cut, eng, title):
     objs = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
             f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {W:.4f} {H:.4f}] /ArtBox [0 0 {W:.4f} {H:.4f}] /Contents 4 0 R /Resources << >> >>'.encode(),
             b'<< /Length %d >>\nstream\n' % len(stream) + stream + b'\nendstream',
-            f'<< /Title ({title}) /Creator (Invisible Thread) >>'.encode()]
+            f'<< /Title ({title}) /Creator (Zenith) >>'.encode()]
     out = io.BytesIO(); out.write(b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'); offs = []
     for i, o in enumerate(objs, 1):
         offs.append(out.tell()); out.write(f'{i} 0 obj\n'.encode() + o + b'\nendobj\n')

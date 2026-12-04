@@ -1,4 +1,4 @@
-/* Invisible Thread — background starfield and colour helpers (ported from the style kit's starfield.js). */
+/* Zenith — background starfield and colour helpers (ported from the style kit's starfield.js). */
 
 // Same seeded generator as the prototype, so the sky is identical on every load.
 export function buildSky(width: number, height: number, seed = 91) {

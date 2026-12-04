@@ -1,5 +1,5 @@
 /**
- * Invisible Thread — Claude proxy (Cloudflare Worker).
+ * Zenith — Claude proxy (Cloudflare Worker).
  *
  * Paste this whole file into the Cloudflare dashboard editor (Workers → your
  * worker → Edit code), or deploy it with wrangler. The only setting you must

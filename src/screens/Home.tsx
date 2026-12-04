@@ -53,7 +53,7 @@ export function Home() {
         </div>
         {sp(74, 44, 34, 0)}{sp(104, 70, 16, 1.1)}{sp(292, 236, 26, 0.6)}{sp(268, 262, 14, 1.9)}
       </div>
-      <h1 className="chr" style={{ margin: '26px 0 0', font: '400 32px/1.12 var(--font-title)', letterSpacing: '.02em' }}>Invisible<br />Thread</h1>
+      <h1 className="chr" style={{ margin: '26px 0 0', font: '400 32px/1.12 var(--font-title)', letterSpacing: '.02em' }}>Zenith</h1>
       <p className="eye" style={{ position: 'absolute', bottom: 46, left: 0, right: 0 }}>{session ? `tap to continue · card ${session.cardId}` : 'tap to begin'}</p>
     </div>
   );

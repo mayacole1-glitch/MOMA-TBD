@@ -137,5 +137,5 @@ export function constellationSvg(stops: RouteStop[], sharedStops: SharedStop[], 
   return svgDocument(CARD_W, CARD_H, [
     { id: 'cut', elements: [`<rect x="0" y="0" width="${f(CARD_W)}" height="${f(CARD_H)}" rx="3" ry="3"/>`] },
     { id: 'engrave', elements: c.engrave },
-  ], 'Invisible Thread — card front (constellation)');
+  ], 'Zenith — card front (constellation)');
 }

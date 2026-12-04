@@ -93,8 +93,8 @@ export function Keepsake() {
   const save = async () => {
     const [{ laserFilesFor }, { downloadSvg }] = await Promise.all([import('../lib/laser'), import('../lib/laser/svgdoc')]);
     const files = laserFilesFor(session);
-    downloadSvg(files.constellation, `invisible-thread-${cardNo}-constellation.svg`);
-    setTimeout(() => downloadSvg(files.collage, `invisible-thread-${cardNo}-collage.svg`), 400);
+    downloadSvg(files.constellation, `zenith-${cardNo}-constellation.svg`);
+    setTimeout(() => downloadSvg(files.collage, `zenith-${cardNo}-collage.svg`), 400);
   };
   const again = () => {
     if (!window.confirm('Start a new thread? This clears your answers, route and stars on this device.')) return;

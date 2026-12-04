@@ -15,7 +15,7 @@ const Admin = lazy(() => import('./screens/Admin').then((m) => ({ default: m.Adm
 const Export = lazy(() => import('./screens/Export').then((m) => ({ default: m.Export })));
 
 const TITLES: Record<string, string> = {
-  home: 'Invisible Thread',
+  home: 'Zenith',
   card: 'Reading card',
   calibrate: 'Tuning In',
   route: 'Your route',
@@ -36,7 +36,7 @@ export function App() {
   const route = useRoute();
 
   useEffect(() => {
-    document.title = `${TITLES[route.name]} · Invisible Thread`;
+    document.title = `${TITLES[route.name]} · Zenith`;
     window.scrollTo(0, 0);
   }, [route.name, route.path]);
 

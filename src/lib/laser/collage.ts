@@ -170,5 +170,5 @@ export function buildCollage(input: CollageInput): Collage {
 }
 
 export function collageSvg(input: CollageInput) {
-  return svgDocument(CARD_W, CARD_H, buildCollage(input).layers, 'Invisible Thread — card back (collage)');
+  return svgDocument(CARD_W, CARD_H, buildCollage(input).layers, 'Zenith — card back (collage)');
 }

@@ -195,7 +195,7 @@ export function charmSvg(p: CharmParams, caption = ''): { svg: string; outline: 
   const svg = svgDocument(width, height, [
     { id: 'cut', elements: [`<path d="${pathD(outline, true)}"/>`, `<circle cx="${f(hole[0])}" cy="${f(hole[1])}" r="${HOLE_R}"/>`] },
     { id: 'engrave', elements: halftoneImage(p, outline, hole, body, bodyR) },
-  ], `Invisible Thread — shooting-star charm${caption ? ': ' + caption.replace(/[<&]/g, '') : ''}`);
+  ], `Zenith — shooting-star charm${caption ? ': ' + caption.replace(/[<&]/g, '') : ''}`);
   return { svg, outline };
 }
 
@@ -359,5 +359,5 @@ export function charmBackSvg(p: CharmParams, stops: RouteStop[], sharedStops: Sh
   return svgDocument(g.width, g.height, [
     { id: 'cut', elements: [`<path d="${pathD(outline, true)}"/>`, `<circle cx="${f(hole[0])}" cy="${f(hole[1])}" r="${HOLE_R}"/>`] },
     { id: 'engrave', elements: engrave },
-  ], 'Invisible Thread — shooting-star charm, back (constellation, mirrored)');
+  ], 'Zenith — shooting-star charm, back (constellation, mirrored)');
 }

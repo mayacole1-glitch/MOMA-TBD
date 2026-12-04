@@ -1,11 +1,11 @@
 /* ==========================================================================
-   Invisible Thread. The look is the team's static UI (styles.css), copied
+   Zenith. The look is the team's static UI (styles.css), copied
    unchanged below. Everything specific to one element is an inline style on
    that element in the screen components, exactly as in the design files.
    ========================================================================== */
 
 :root{
-  --font-title:Michroma,Syne,sans-serif;          /* "Invisible Thread" on the opening screen */
+  --font-title:Michroma,Syne,sans-serif;          /* "Zenith" on the opening screen */
   --font-display:Syne,sans-serif;                 /* headings and artwork titles */
   --font-body:Geist,system-ui,sans-serif;         /* questions, body copy, buttons */
   --font-mono:'Geist Mono',ui-monospace,monospace;/* labels and terminal panels */

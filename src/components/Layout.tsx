@@ -8,7 +8,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <>
       <div style={{ position: 'absolute', top: 14, left: 18, right: 26, zIndex: 3, display: 'flex', alignItems: 'center', gap: 12 }}>
         <BackButton onClick={() => window.history.back()} />
-        <a className="eye" href={href('/')} style={{ textDecoration: 'none' }}>Invisible Thread</a>
+        <a className="eye" href={href('/')} style={{ textDecoration: 'none' }}>Zenith</a>
       </div>
       <main className="scr legacy" id="main">{children}</main>
     </>

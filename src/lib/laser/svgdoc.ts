@@ -19,7 +19,7 @@ const STYLE: Record<Layer['id'], string> = {
   guide: 'fill="none" stroke="#999999" stroke-width="0.05" stroke-dasharray="0.5 0.5"',
 };
 
-export function svgDocument(widthMm: number, heightMm: number, layers: Layer[], title = 'Invisible Thread'): string {
+export function svgDocument(widthMm: number, heightMm: number, layers: Layer[], title = 'Zenith'): string {
   const body = layers
     .filter((l) => l.elements.length)
     .map((l) => `  <g id="${l.id}" inkscape:groupmode="layer" inkscape:label="${l.id}" ${STYLE[l.id]}>\n    ${l.elements.join('\n    ')}\n  </g>`)

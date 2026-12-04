@@ -3,7 +3,7 @@ import { slabPoint } from '../lib/floorplan';
 import { buildSky } from '../lib/starfield';
 import type { Artwork, RouteStop } from '../lib/types';
 
-/* Shared pieces of the Invisible Thread UI. Markup and inline styles follow the team's
+/* Shared pieces of the Zenith UI. Markup and inline styles follow the team's
    static design files (01-opening.html … 23-card.html). */
 
 export const GREEK = 'αβγδεζηθικλμνξοπ';
